@@ -778,7 +778,33 @@ const oKey=()=>LS.get('vs_okey','');
 const anyKey=()=>gKey()||oKey();
 const gModel=()=>LS.get('vs_gmodel2',MODELS[0][0]);
 const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
-const mLabel=m=>(MODELS.find(x=>x[0]===m)||[m,m])[1].replace(/\s*\(.*\)$/,'');
+const mLabel=m=>((MODELS.find(x=>x[0]===m)||gMods().find(x=>x[0]===m)||[m,m.replace(/^gemini-/,'Gemini ')])[1]).replace(/\s*\(.*\)$/,'');
+/* modely dostupné na klíči uživatele (ListModels), cache 12 h */
+const keyTag=k=>k?k.slice(-6):'';
+const gMods=()=>{const c=LS.get('vs_gmodels',null);return c&&c.k===keyTag(gKey())?c.list:[]};
+async function gDiscover(force){
+ const key=gKey();if(!key)return [];
+ const c=LS.get('vs_gmodels',null);
+ if(!force&&c&&c.k===keyTag(key)&&Date.now()-c.at<12*3600e3)return c.list;
+ try{
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',{headers:{'x-goog-api-key':key},signal:ac.signal});clearTimeout(tm);
+  if(!r.ok)return c?.list||[];
+  const j=await r.json();
+  const list=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent'))
+   .map(m=>[String(m.name).replace(/^models\//,''),m.displayName||m.name])
+   .filter(([id])=>/^gemini-/.test(id)&&/flash|pro/.test(id)&&!/tts|image|embed|live|audio|native|computer|robot|nano|banana|veo|imagen/.test(id));
+  LS.set('vs_gmodels',{k:keyTag(key),at:Date.now(),list});return list;
+ }catch(e){return c?.list||[]}
+}
+/* pořadí záložních modelů: nejdřív stabilní flash-lite, pak flash (od novějších ke starším, i řada 2.x), nakonec pro */
+function gFallbacks(list,first){
+ const ver=id=>{const m=id.match(/gemini-(\d+)(?:\.(\d+))?/);return m?(+m[1])*100+(+(m[2]||0)):0};
+ const score=id=>(/lite/.test(id)?0:/flash/.test(id)?1:2)*10+(/preview|exp/.test(id)?5:0)+(/latest/.test(id)?1:0);
+ const ids=[...new Set([...list.map(m=>m[0]),...MODELS.map(m=>m[0])])].filter(id=>id!==first);
+ const known=new Set(list.map(m=>m[0]));
+ return ids.filter(id=>!list.length||known.has(id)).sort((a,b)=>score(a)-score(b)||ver(b)-ver(a)).slice(0,8);
+}
 async function gCall(model,body,stream,onText,o={}){
  const key=gKey();if(!key)throw{code:'no_key',message:'Chybí klíč Google Gemini. Vlož ho v Nastavení (⚙️).'};
  if(o.signal?.aborted)throw{code:'cancelled',message:'Generování bylo zrušeno.'};
@@ -843,7 +869,7 @@ async function gTry(body,stream,onText,o={}){
  const hasOR=!!oKey(),hasG=!!gKey();
  const t0=Date.now(),total=o.total||(hasOR&&hasG?100000:90000),per=o.perTry||(hasOR?40000:55000);
  const gBudget=hasOR?(hasG?50000:0):total,hardEnd=t0+(o.hard||total);
- const first=gModel(),gOrder=hasG?[first,...MODELS.map(m=>m[0]).filter(m=>m!==first),...(hasOR?[]:[first])]:[];
+ const first=gModel(),gOrder=hasG?[first,...gFallbacks(await gDiscover(),first),...(hasOR?[]:[first])]:[];
  const n=gOrder.length+(hasOR?OR_MODELS.length:0);
  const log=[];let firstErr,orErr,anyOver=false;
  const cancel=()=>{if(o.signal?.aborted)throw{code:'cancelled',message:'Generování bylo zrušeno.'}};
@@ -894,7 +920,7 @@ function vSettings(){
  <h2>Klíč Google Gemini</h2>
  <p class="hint">Klíč zdarma získáš na <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (stačí účet Google): „Create API key“ → zkopírovat → vložit sem.</p>
  <label class="f" for="gkey">Klíč</label><input type="text" id="gkey" autocomplete="off" spellcheck="false" placeholder="AIza…" value="${esc(k)}">
- <label class="f" for="gmodel">Model</label><select id="gmodel">${MODELS.map(([v,n])=>`<option value="${v}" ${gModel()===v?'selected':''}>${n}</option>`).join('')}</select>
+ <label class="f" for="gmodel">Model</label><select id="gmodel">${[...MODELS,...gMods().filter(m=>!MODELS.some(x=>x[0]===m[0]))].map(([v,n])=>`<option value="${v}" ${gModel()===v?'selected':''}>${esc(n)}</option>`).join('')}</select>
  <div class="ctr" style="justify-content:flex-start"><button class="btn" id="gsave">Uložit</button><button class="btn sec" id="gtest">Vyzkoušet spojení</button></div>
  <div id="gstat"></div></div>
  <div class="box" style="margin-top:16px"><h2>Záložní AI – OpenRouter (nepovinné)</h2>
@@ -909,9 +935,9 @@ function vSettings(){
 }
 function bindSettings(){
  const st2=(id,t,err)=>{const e=$('#'+id);e.className='status'+(err?' err':'');e.textContent=t};
- $('#gsave').onclick=()=>{LS.set('vs_gkey',$('#gkey').value.trim());LS.set('vs_gmodel2',$('#gmodel').value);st2('gstat','Uloženo ✓')};
+ $('#gsave').onclick=async()=>{LS.set('vs_gkey',$('#gkey').value.trim());LS.set('vs_gmodel2',$('#gmodel').value);const l=await gDiscover(true);st2('gstat','Uloženo ✓'+(l.length?' Na klíči je dostupných '+l.length+' modelů Gemini, při přetížení je aplikace zkusí.':''))};
  $('#gtest').onclick=async()=>{LS.set('vs_gkey',$('#gkey').value.trim());LS.set('vs_gmodel2',$('#gmodel').value);st2('gstat','Zkouším…');
-  try{const t=await gCall(gModel(),{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},false,null,{timeout:45000});st2('gstat','Spojení funguje ✓ ('+t.trim().slice(0,40)+')')}catch(e){st2('gstat',e.message||'Nepodařilo se.',true)}};
+  try{const t=await gCall(gModel(),{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},false,null,{timeout:45000});const l=await gDiscover(true);st2('gstat','Spojení funguje ✓ ('+t.trim().slice(0,40)+')'+(l.length?'. Záložních modelů na klíči: '+(l.length-1)+'.':''))}catch(e){st2('gstat',e.message||'Nepodařilo se.',true)}};
  $('#osave').onclick=()=>{LS.set('vs_okey',$('#okey').value.trim());st2('ostat','Uloženo ✓')};
  $('#otest').onclick=async()=>{LS.set('vs_okey',$('#okey').value.trim());if(!oKey())return st2('ostat','Nejdřív vlož klíč.',true);st2('ostat','Zkouším…');
   try{const t=await orCall(OR_MODELS[0][0],{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},{timeout:45000}).catch(e=>e.code==='or_bad_key'?Promise.reject(e):orCall(OR_MODELS[1][0],{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},{timeout:45000}));st2('ostat','Spojení funguje ✓ ('+t.trim().slice(0,40)+')')}catch(e){st2('ostat',e.message||'Nepodařilo se.',true)}};
