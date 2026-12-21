@@ -141,57 +141,63 @@ textarea{min-height:130px;resize:vertical}
 .pdfbar span{margin-inline-end:auto;font-weight:700}
 .pdfscroll{flex:1;overflow:auto;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:18px}
 .pgwrap{flex:none;overflow:hidden;box-shadow:0 6px 30px rgba(0,0,0,.35)}
-.a4{--a:#9a3412;--t:#fbf1ea;--l:#f3d9c6;--ser:Georgia,'Gelasio','Times New Roman',serif;width:794px;height:1123px;background:#fff;color:#22252a;padding:66px 70px 96px;position:relative;font:14px/1.62 Arial,'Arimo',Helvetica,sans-serif;transform-origin:0 0;color-scheme:light;hyphens:auto;-webkit-hyphens:auto}
-.a4 b{font-weight:700;color:#111}
-.a4 .ah{position:relative;padding-bottom:16px;margin-bottom:24px;border-bottom:3px solid var(--a)}
-.a4 .ah:before{content:'';position:absolute;left:-70px;top:-66px;width:12px;height:150px;background:var(--a)}
-.a4 .eb{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--a);margin-bottom:8px}
-.a4 .ah h1{font-family:var(--ser);font-size:36px;font-weight:700;line-height:1.12;color:#16181c;letter-spacing:-.01em}
-.a4 .ah p{margin:8px 0 0;font-size:13.5px;color:#5b616b}
+.a4{--a:#1e3a8a;--t:#eaf0fb;--l:#c9d7ee;--hi:#b45309;--sans:Arial,'Arimo',Helvetica,sans-serif;width:794px;height:1123px;background:#fff;color:#1f2933;padding:62px 70px 96px;position:relative;font:14px/1.68 var(--sans);transform-origin:0 0;color-scheme:light;hyphens:auto;-webkit-hyphens:auto}
+.a4 b{font-weight:700;color:#0f172a}
+.a4 .ah{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:14px;margin-bottom:26px;border-bottom:4px solid var(--a)}
+.a4 .ah h1{font-family:var(--sans);font-size:31px;font-weight:700;line-height:1.25;color:var(--a);letter-spacing:-.01em;margin:0}
+.a4 .ah p{margin:6px 0 0;font-size:13.5px;color:#475569}
+.a4 .ah .am{flex:none;max-width:190px;text-align:left;font-size:13px;line-height:1.5;font-weight:700;color:#64748b;padding-bottom:4px}
 .a4 .ab{margin-bottom:18px}
 .a4 .ab.cont{margin-top:0}
-.a4 h2{display:flex;align-items:baseline;gap:10px;font-family:var(--ser);font-size:20px;font-weight:700;line-height:1.25;color:var(--a);padding-bottom:6px;border-bottom:1.5px solid var(--l);margin:0 0 11px}
-.a4 h2 .no{flex:none;font-size:20px}
+.a4 h2{display:flex;align-items:baseline;gap:7px;font-family:var(--sans);font-size:19px;font-weight:700;line-height:1.3;color:var(--a);padding-bottom:7px;border-bottom:2px solid var(--l);margin:4px 0 13px}
+.a4 h2 .no{flex:none}
 .a4 ul,.a4 ol{list-style:none;margin:0;padding:0}
-.a4 ul>li{position:relative;padding-left:20px;margin:0 0 7px}
-.a4 ul>li:before{content:'';position:absolute;left:4px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--a)}
-.a4 .lab{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--a);margin-bottom:8px}
-.a4 .kt{background:var(--t);padding:16px 20px 10px;border-radius:4px}
+.a4 ul>li{position:relative;padding-left:22px;margin:0 0 9px}
+.a4 ul>li:before{content:'';position:absolute;left:7px;top:9px;width:5px;height:5px;border-radius:50%;background:#1f2933}
+.a4 .lab{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--a);margin-bottom:8px}
+.a4 mjx-container:not([display="true"]){background:var(--t);color:var(--a);border-radius:3px;padding:1px 5px;margin:0 1px;font-weight:700}
+.a4 code,.a4 .chip{font-family:'Times New Roman',Georgia,serif;font-weight:700;background:var(--t);color:var(--a);border-radius:3px;padding:1px 5px}
+.a4 .kt{background:#f8fafc;border:1px solid #d5deea;padding:15px 20px 9px}
 .a4 .kt dl{display:grid;grid-template-columns:1fr 1fr;column-gap:26px;margin:0}
-.a4 .kt dl>div{margin:0 0 7px;font-size:13px;line-height:1.5}
-.a4 .kt dt{display:inline;font-weight:700;color:#111}.a4 .kt dt:after{content:' – ';font-weight:400;color:#777}
+.a4 .kt dl>div{margin:0 0 7px;font-size:13px;line-height:1.55}
+.a4 .kt dt{display:inline;font-weight:700;color:var(--a)}.a4 .kt dt:after{content:': ';color:var(--a)}
 .a4 .kt dd{display:inline;margin:0}
-.a4 table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.5}
-.a4 th{background:var(--a);color:#fff;text-align:left;font-weight:700;padding:8px 12px}
-.a4 td{border:1px solid #e2ddd6;padding:8px 12px;vertical-align:top}
-.a4 tbody tr:nth-child(even) td{background:#faf8f5}.a4 td:first-child{font-weight:700;color:#111}
+.a4 table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.55;border:1.5px solid #cbd5e1}
+.a4 th{background:var(--a);color:#fff;text-align:left;font-weight:700;padding:10px 12px;border:1px solid var(--a)}
+.a4 th b{color:#fff}
+.a4 td{border:1px solid #cbd5e1;padding:9px 12px;vertical-align:top}
+.a4 tbody tr:nth-child(even) td{background:#f7f9fc}.a4 td:first-child{font-weight:700;color:#0f172a}
 .a4 .tl>div{display:flex;gap:16px;position:relative;padding:0 0 10px}
 .a4 .tl>div:before{content:'';position:absolute;left:103px;top:6px;bottom:-6px;width:2px;background:var(--l)}
 .a4 .tl>div:last-child:before{display:none}
 .a4 .tl .y{flex:none;width:92px;text-align:right;font-weight:700;color:var(--a);font-size:13px}
 .a4 .tl .d{position:relative;flex:1;padding-left:18px;font-size:13.5px}
 .a4 .tl .d:before{content:'';position:absolute;left:-7px;top:5px;width:10px;height:10px;border-radius:50%;background:#fff;border:2.5px solid var(--a)}
-.a4 .fx{background:var(--t);border-radius:4px;padding:10px 18px;text-align:center;font-size:16px}
+.a4 .fx{background:#f8fafc;border:1px solid #d5deea;padding:12px 18px;text-align:center;font-size:16px}
+.a4 .fx .lab{text-align:left}
 .a4 .fx>div{margin:4px 0}
-.a4 .fx small{display:block;font-size:12px;color:#5b616b;margin-top:-2px}
-.a4 .ex{border:1.5px solid var(--l);border-radius:4px;padding:14px 18px}
+.a4 .fx mjx-container[display="true"]{display:inline-block!important;background:var(--t);color:var(--a);border-radius:4px;padding:4px 12px;margin:2px 0!important}
+.a4 .fx small{display:block;font-size:12px;color:#64748b;margin-top:1px}
+.a4 .ex{border:1.5px solid #cbd5e1;padding:14px 18px}
 .a4 .ex p{margin:0 0 6px}
-.a4 .ex ol>li{display:flex;gap:10px;margin:0 0 4px}.a4 .ex ol .n{flex:none;width:20px;height:20px;border-radius:50%;background:var(--a);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
-.a4 .ex .rs{margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--l)}
-.a4 .co{border-left:5px solid var(--a);background:var(--t);padding:12px 18px}
-.a4 .fig{margin:0 0 18px;text-align:center;color:#22252a}.a4 .fig svg{width:100%;max-width:520px;height:auto;max-height:300px}
-.a4 .fig figcaption{font-size:12px;color:#5b616b;margin-top:6px;font-style:italic}
+.a4 .ex ol>li{display:flex;gap:10px;margin:0 0 4px}.a4 .ex ol .n{flex:none;width:20px;height:20px;border-radius:50%;background:var(--a);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.a4 .ex .rs{margin:8px 0 0;padding-top:8px;border-top:1px dashed #cbd5e1}
+.a4 .co,.a4 .sm,.a4 .atip{border-left:5px solid var(--hi);background:#fffbeb;padding:13px 20px}
+.a4 .co .lab,.a4 .sm .lab{color:var(--hi)}
+.a4 .co b,.a4 .sm b,.a4 .atip b{color:var(--hi)}
+.a4 .co mjx-container,.a4 .sm mjx-container,.a4 .atip mjx-container{background:#fdeccf!important;color:#92400e!important}
+.a4 .fig{margin:0 0 18px;text-align:center;color:#1f2933;background:#f8fafc;border:1px solid #d5deea;padding:16px 18px 12px}.a4 .fig svg{width:100%;max-width:520px;height:auto;max-height:250px}
+.a4 .fig figcaption{font-size:12.5px;font-weight:700;color:#475569;margin-top:10px}
 .a4 svg .acc{fill:var(--a);stroke:var(--a)}.a4 svg .tint{fill:var(--t)}.a4 svg text.acc{stroke:none}
-.a4 .sm{border:2px solid var(--a);border-radius:4px;padding:14px 20px}
-.a4 .sm ol>li{display:flex;gap:10px;margin:0 0 5px}.a4 .sm .n{flex:none;font-weight:700;color:var(--a);width:16px}
-.a4 .atip{padding:13px 20px;border-left:5px solid #d97706;background:#fffbea}
+.a4 .sm ol>li{display:flex;gap:10px;margin:0 0 5px}.a4 .sm .n{flex:none;font-weight:700;color:var(--hi);width:16px}
 .a4 .qz ol>li{margin:0 0 11px;font-size:13.5px}
-.a4 .qz .qq{font-weight:700;color:#111;display:flex;gap:8px}.a4 .qz .qq span:first-child{flex:none;color:var(--a)}
-.a4 .qz .o{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;padding-left:22px;color:#33373d;font-size:13px}
-.a4 .key{font-size:11.5px;color:#5b616b;border-top:1px solid #e3e6ea;padding-top:8px}
-.a4 .af{position:absolute;left:70px;right:70px;bottom:40px;padding-top:12px;border-top:1px solid #e3e6ea;display:flex;justify-content:space-between;font-size:11px;color:#6b7280}
-.a4 .af b{color:var(--a)}
+.a4 .qz .qq{font-weight:700;color:#0f172a;display:flex;gap:8px}.a4 .qz .qq span:first-child{flex:none;color:var(--a)}
+.a4 .qz .o{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;padding-left:22px;color:#334155;font-size:13px}
+.a4 .key{font-size:11.5px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:8px}
+.a4 .af{position:absolute;left:70px;right:70px;bottom:40px;padding-top:12px;border-top:1.5px solid #c9d7ee;display:flex;justify-content:space-between;font-size:11px;color:#64748b}
+.a4 .af b{color:#64748b;font-weight:400}
 .a4 mjx-container{overflow:visible}
+.a4 mjx-assistive-mml{display:none!important}
 .dlg p{color:var(--mut)}
 mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -283,7 +289,7 @@ function blockHTML([h,b,t,x],i){
 }
 const ktHTML=l=>`<div class="ab kt"><div class="lab">Klíčové pojmy</div><dl data-split>${l.keyterms.map(([t,d])=>`<div><dt>${esc(t)}</dt><dd>${rich(d)}</dd></div>`).join('')}</dl></div>`;
 const figHTML=l=>`<figure class="ab fig">${l.svg}${l.figure?`<figcaption>Obr. 1: ${esc(l.figure)}</figcaption>`:''}</figure>`;
-const smHTML=l=>`<div class="ab sm"><div class="lab">Shrnutí</div><ol data-split>${l.summary.map((v,j)=>`<li><span class="n">${j+1}</span><span>${rich(v)}</span></li>`).join('')}</ol></div>`;
+const smHTML=l=>`<div class="ab sm"><div class="lab">Shrnutí k zapamatování</div><ol data-split>${l.summary.map((v,j)=>`<li><span class="n">${j+1}</span><span>${rich(v)}</span></li>`).join('')}</ol></div>`;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const $=s=>document.querySelector(s);
 const app=$('#app');
@@ -588,7 +594,7 @@ function a4Blocks(l){
  l.sheet.forEach((b,i)=>out.push(...blockHTML(b,i)));
  if(l.svg)out.push(figHTML(l));
  if(l.summary?.length)out.push(smHTML(l));
- if(l.tip)out.push(`<div class="ab atip"><b>Tip k opakování na test:</b> ${rich(l.tip)}</div>`);
+ if(l.tip)out.push(`<div class="ab atip"><div class="lab" style="color:var(--hi)">Tip k opakování na test</div> ${rich(l.tip)}</div>`);
  const qs=shuffle(l.qs).slice(0,6).map(q=>{const o=shuffle(q.slice(1,5));return {q:q[0],o,k:'abcd'[o.indexOf(q[1])]}});
  if(qs.length){
   out.push(`<div class="ab qz"><h2><span class="no">✎</span><span>Otestuj se</span></h2><ol data-split>${qs.map((q,i)=>`<li><div class="qq"><span>${i+1}.</span><span>${esc(q.q)}</span></div><div class="o">${q.o.map((o,j)=>`<span>${'abcd'[j]}) ${esc(o)}</span>`).join('')}</div></li>`).join('')}</ol></div>`);
@@ -598,9 +604,8 @@ function a4Blocks(l){
 }
 function a4Page(l,n){const s=S(l.subject);
  const p=document.createElement('div');p.className='a4';
- const a=s.p||'#9a3412';p.style.setProperty('--a',a);p.style.setProperty('--t',mixW(a,.92));p.style.setProperty('--l',mixW(a,.75));
- const eb=[s.n,l.topic].filter(Boolean).map(esc).join(' – ')+' • Studijní přehled';
- p.innerHTML=(n===1?`<div class="ah"><div class="eb">${eb}</div><h1>${esc(l.title)}</h1>${l.subtitle?`<p>${esc(l.subtitle)}</p>`:''}</div>`:'')+`<div class="abody"></div><div class="af"><span><b>${esc(s.n)}</b> – ${esc(l.title)}</span><span class="pn"></span></div>`;
+ const meta=[s.n,l.topic].filter(Boolean).map(esc).join(' · ')+' · Studijní přehled';
+ p.innerHTML=(n===1?`<div class="ah"><div><h1>${esc(l.title)}</h1>${l.subtitle?`<p>${esc(l.subtitle)}</p>`:''}</div><div class="am">${meta}</div></div>`:'')+`<div class="abody"></div><div class="af"><span><b>${esc(s.n)} · ${esc(l.title)}</b></span><span class="pn"></span></div>`;
  return p}
 async function pdfPreview(l){
  if(!l)return;pdfL=l;
