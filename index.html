@@ -513,6 +513,21 @@ ${f.notes.trim()?`\nText zápisů:\n"""\n${f.notes.trim()}\n"""`:''}`;
   const what=photos.length?photos.length+' '+pl(photos.length,'fotku','fotky','fotek')+(f.notes.trim()?' a text':''):'text';
   const opts={modelTier:'complex',signal:genAC.signal,onProgress:(m,i,n)=>status(`Čtu ${what} a skládám lekci… Model ${mLabel(m)} (pokus ${i}/${n}). Čekám na první odpověď.`,false),onText:({text})=>status(`AI píše lekci… přijato ${text.length.toLocaleString('cs-CZ')} znaků.`,false)};if(photos.length)opts.images=photos.map(p=>p.blob);
   const raw=await sample.json(prompt,opts);
+  /* když se odpověď usekla a chybí kartičky, kvíz nebo shrnutí, dogenerovat je zvlášť z hotového zápisu */
+  const need=['keyterms','summary','tip','cards','qs'].filter(k=>!(Array.isArray(raw[k])?raw[k].length>(k==='qs'?1:0):raw[k]));
+  if(Array.isArray(raw.sheet)&&raw.sheet.length&&need.some(k=>k==='cards'||k==='qs')){
+   status('Zápis je hotový, AI teď dopisuje kartičky a otázky…',false);
+   const txt=(raw.sheet||[]).map(b=>Array.isArray(b)?[b[0],...(Array.isArray(b[1])?b[1]:[]),...(Array.isArray(b[2])?b[2].map(r=>Array.isArray(r)?r.join(' | '):''):[])].join('\n'):'').join('\n\n');
+   const p2=`Tady je hotový studijní zápis z předmětu ${s.n}. Vytvoř k němu doplňky. Čerpej jen z tohoto textu.
+Vrať pouze JSON: {"keyterms":[["pojem","definice do 15 slov"]],"summary":["4–6 krátkých vět"],"tip":"1–2 věty, na co se zaměřit při opakování","cards":[["otázka","krátká odpověď"]],"qs":[["otázka","správná","špatná1","špatná2","špatná3"]]}
+keyterms 5–10, cards 10–14, qs 8–12 (právě jedna správná, špatné věrohodné). V kartičkách a otázkách nepoužívej tučné písmo. Matematiku piš do \\( … \\).
+Zápis:
+"""
+${txt.slice(0,60000)}
+"""`;
+   const ex=await sample.json(p2,{signal:genAC.signal,onProgress:opts.onProgress,onText:({text})=>status(`AI dopisuje kartičky a otázky… přijato ${text.length.toLocaleString('cs-CZ')} znaků.`,false)});
+   for(const k of need)if(ex[k])raw[k]=ex[k];
+  }
   const l=norm(raw,f);
   if(l&&l.svg)l.svg=await cleanSvg(l.svg);
   if(!l)throw{message:'AI vrátila neúplnou lekci. Zkus to prosím znovu.'};
@@ -829,6 +844,7 @@ async function gCall(model,body,stream,onText,o={}){
   let fin='';try{for(;;){const{done,value}=await rd.read();if(done)break;if(o.stall)arm(o.stall);buf+=dec.decode(value,{stream:true});let i;
    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;try{const j=JSON.parse(line.slice(5));if(j.error)throw j.error;fin=j.candidates?.[0]?.finishReason||fin;text+=take(j);onText?.({text})}catch(e){if(e&&e.code&&e.message)throw{code:e.code>=500?'overloaded':'http',detail:'HTTP '+e.code+': '+String(e.message).slice(0,140),message:'Google AI přerušila odpověď ('+e.code+').'}}}}}
   catch(e){if(e&&e.detail)throw e;throw fail({code:'net',message:'Spojení s AI se přerušilo.',detail:'spojení přerušeno'})}
+  if(o.meta){o.meta.fin=fin;o.meta.model=model}
   if(!text.trim())throw{code:'empty',detail:'prázdná odpověď'+(fin?' ('+fin+')':''),message:'AI nevrátila žádnou odpověď'+(fin?' ('+fin+')':'')+'.'};
   return text;
  }finally{clearTimeout(tm);clearTimeout(hard);o.signal?.removeEventListener('abort',onAbort)}
@@ -881,7 +897,7 @@ async function gTry(body,stream,onText,o={}){
   if(retry&&!(firstErr&&['overloaded','timeout','rate_limited'].includes(firstErr.code)))break;
   if(retry){await new Promise(ok=>setTimeout(ok,4000));cancel()}
   o.onProgress?.(m,i+1,n);
-  try{return await gCall(m,body,stream,onText,{signal:o.signal,timeout:Math.min(per,left),stall:o.stall,hard:o.stall?Math.max(10000,hardEnd-Date.now()):0})}
+  try{return await gCall(m,body,stream,onText,{signal:o.signal,meta:o.meta,timeout:Math.min(per,left),stall:o.stall,hard:o.stall?Math.max(10000,hardEnd-Date.now()):0})}
   catch(e){if(e.code==='cancelled')throw e;log.push(mLabel(m)+': '+(e.detail||e.message));
    if(m===first&&!firstErr)firstErr=e;if(e.code==='overloaded')anyOver=true;
    if(['no_key','bad_key','net'].includes(e.code)&&!hasOR)throw{...e,message:e.message+' ['+log.join(' | ')+']'};
@@ -905,11 +921,43 @@ async function gemini(msgs,opts={}){
  const text=await gTry({contents,generationConfig:{temperature:.6}},!!opts.onText,opts.onText,{signal:opts.signal,onProgress:opts.onProgress});
  return {text};
 }
+/* JSON z AI: odstraní ```json, a když je odpověď useknutá, uzavře ji tak, aby se neztratilo nic z toho, co už AI napsala */
+function parseLoose(t){
+ t=String(t||'').replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'');
+ try{return JSON.parse(t)}catch(e){}
+ const a=t.indexOf('{');if(a<0)return null;t=t.slice(a);
+ const b=t.lastIndexOf('}');if(b>0)try{return JSON.parse(t.slice(0,b+1))}catch(e){}
+ // oprava useknutého JSONu: projít text, zapamatovat si místa, kde končí celá hodnota, a doplnit závorky
+ const close=s=>{const st=[];let ins=false,esc=false;for(const ch of s){if(ins){if(esc)esc=false;else if(ch==='\\')esc=true;else if(ch==='"')ins=false;continue}
+   if(ch==='"')ins=true;else if(ch==='{'||ch==='[')st.push(ch==='{'?'}':']');else if(ch==='}'||ch===']')st.pop()}
+  return {ins,st}};
+ let s=t;
+ for(let k=0;k<400&&s.length>1;k++){
+  const {ins,st}=close(s);let x=s+(ins?'"':'');
+  x=x.replace(/,\s*$/,'').replace(/,\s*"[^"]*"\s*:?\s*$/,'').replace(/:\s*$/,': null');
+  try{return JSON.parse(x+st.reverse().join(''))}catch(e){}
+  const cut=Math.max(s.lastIndexOf(','),s.lastIndexOf('['),s.lastIndexOf('{'));
+  if(cut<=0)break;s=s.slice(0,s[cut]===','?cut:cut+1);
+ }
+ return null;
+}
 async function geminiJson(prompt,opts={}){
  const parts=[{text:prompt}];
  for(const b of opts.images||[])parts.push({inline_data:{mime_type:b.type||'image/jpeg',data:await b64(b)}});
- const t=await gTry({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:.3,maxOutputTokens:32768,thinkingConfig:{thinkingLevel:'low'}}},true,opts.onText,{signal:opts.signal,onProgress:opts.onProgress,stall:30000,hard:240000});
- try{return JSON.parse(t)}catch(e){const m=t.match(/\{[\s\S]*\}/);if(m)try{return JSON.parse(m[0])}catch(e){}throw{message:'AI vrátila nečitelnou odpověď. Zkus to prosím znovu.'}}
+ const meta={},go={signal:opts.signal,onProgress:opts.onProgress,stall:30000,hard:240000,meta};
+ let t=await gTry({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:.3,thinkingConfig:{thinkingLevel:'low'}}},true,opts.onText,go);
+ /* odpověď je useknutá (limit délky nebo přerušení) → nechat AI pokračovat přesně od místa useknutí */
+ const whole=x=>{try{JSON.parse(String(x).replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,''));return true}catch(e){return false}};
+ for(let k=0;k<3&&(meta.fin==='MAX_TOKENS'||!whole(t));k++){
+  const base=t;meta.fin='';
+  try{t+=await gTry({contents:[{role:'user',parts},{role:'model',parts:[{text:base}]},{role:'user',parts:[{text:'Odpověď se usekla kvůli délce. Pokračuj PŘESNĚ od posledního znaku předchozí odpovědi (klidně uprostřed slova), nic neopakuj, nepiš žádný úvod ani ```.'}]}],generationConfig:{temperature:.3}},true,({text})=>opts.onText?.({text:base+text}),go)}
+  catch(e){if(e.code==='cancelled')throw e;break}
+ }
+ try{LS.set('vs_partial',{at:Date.now(),fin:meta.fin||'',model:meta.model||'',text:t.slice(0,300000)})}catch(e){}
+ const j=parseLoose(t);
+ if(!j||typeof j!=='object')throw{message:`AI vrátila nečitelnou odpověď (${t.length.toLocaleString('cs-CZ')} znaků, model ${mLabel(meta.model||gModel())}, konec: ${meta.fin||'neuveden'}). Zkus to prosím znovu.`};
+ j._fin=meta.fin||'';j._len=t.length;
+ return j;
 }
 
 /* ---------- nastavení a záloha ---------- */
