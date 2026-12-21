@@ -199,6 +199,12 @@ textarea{min-height:130px;resize:vertical}
 .a4 mjx-container{overflow:visible}
 .a4 mjx-assistive-mml{display:none!important}
 .dlg p{color:var(--mut)}
+mark.odh{background:#fff1b8;color:inherit;border-radius:4px;padding:0 3px;box-shadow:inset 0 -2px 0 #e9b949}
+.rvw{max-width:640px!important;max-height:88vh;overflow:auto}
+.rvw .it{border-top:1px solid var(--line);padding:14px 0}.rvw .it:first-of-type{border-top:0}
+.rvw .ctx{font-size:15px;line-height:1.55;margin:0 0 8px;color:var(--ink,inherit)}
+.rvw .why{font-size:13px;color:var(--mut);margin:0 0 6px}
+.rvw input{width:100%}
 mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:520px){nav button{font-size:14px}.tile{min-height:150px;padding:16px}.tile .em{font-size:44px}.fc{height:270px}}
@@ -270,9 +276,13 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const rich=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
-const plain=t=>String(t??'').replace(/\*\*/g,'');
+const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
+const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rich0=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
+/* ⟦odhad⟧ = místo, které AI z fotky odhadla a žák ho nepřepsal → jemně podbarvit */
+const rich=t=>{const s=String(t??'');if(!s.includes('⟦'))return rich0(s);
+ return rich0(s.replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'\u0001$1\u0002')).replace(/\u0001/g,'<mark class="odh" title="Odhad AI – nečitelné místo v zápisech">').replace(/\u0002/g,'</mark>')};
+const plain=t=>unmark(t).replace(/\*\*/g,'');
 const tbl=t=>Array.isArray(t)&&t.length>1?`<table><thead><tr>${t[0].map(c=>`<th>${rich(c)}</th>`).join('')}</tr></thead><tbody data-split>${t.slice(1).map(r=>`<tr>${r.map(c=>`<td>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
 function blockHTML([h,b,t,x],i){
  x=x&&typeof x==='object'?x:{};
@@ -437,6 +447,29 @@ function shrink(file){return new Promise((res,rej)=>{const url=URL.createObjectU
  img.onerror=()=>{URL.revokeObjectURL(url);rej()};img.src=url})}
 function status(t,err){const e=$('#cstatus');if(!e)return;e.className='status'+(err?' err':'');e.textContent=t}
 
+/* ---------- kontrola nejasných míst (odhady AI) ---------- */
+function markWalk(l,fn){const deep=(v,k)=>k==='svg'||k==='formula'||k==='id'||k==='cards'||k==='qs'||k==='unsure'?v:typeof v==='string'?fn(v):Array.isArray(v)?v.map(x=>deep(x)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([kk,x])=>[kk,deep(x,kk)])):v;
+ const o=deep(l);for(const k of Object.keys(o))l[k]=o[k];return l}
+const rvTxt=t=>esc(plain(t).replace(/\\[()\[\]]/g,''));
+function reviewUnsure(l){
+ const items=[];let n=0;
+ markWalk(l,s=>s.replace(/⟦([^⟦⟧]*)⟧/g,(m,t,off,str)=>{const i=n++;
+  const a=Math.max(0,off-70),b=Math.min(str.length,off+m.length+70);
+  const u=(l.unsure||[]).find(u=>u.odhad&&u.odhad.toLowerCase()===t.toLowerCase());
+  items.push({i,t,ctx:(a?'…':'')+str.slice(a,off),after:str.slice(off+m.length,b)+(b<str.length?'…':''),why:u?.proc||''});return '⟦'+i+'|'+t+'⟧'}));
+ if(!items.length){delete l.unsure;return Promise.resolve(true)}
+ return new Promise(res=>{
+  const d=$('#dlg');
+  d.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="Zkontroluj nejasná místa"><div class="box rvw"><h2>🔍 Zkontroluj nejasná místa</h2>
+   <p>AI na fotkách nepřečetla ${items.length} ${pl(items.length,'místo','místa','míst')} a doplnila svůj odhad. Oprav ho podle sešitu, nebo nech, jak je. Nezměněné odhady zůstanou v lekci <mark class="odh">podbarvené</mark>.</p>
+   ${items.map(it=>`<div class="it"><p class="ctx">${rvTxt(it.ctx)}<mark class="odh">${esc(it.t)}</mark>${rvTxt(it.after)}</p>${it.why?`<p class="why">${esc(it.why)}</p>`:''}<input type="text" data-rv="${it.i}" value="${esc(it.t)}" aria-label="Správné znění"></div>`).join('')}
+   <div class="ctr" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" id="rvno">Zahodit lekci</button><button class="btn" id="rvok">✓ Uložit lekci</button></div></div></div>`;
+  $('#rvno').onclick=()=>{d.innerHTML='';res(false)};
+  $('#rvok').onclick=()=>{const val={};d.querySelectorAll('[data-rv]').forEach(e=>val[e.dataset.rv]=e.value.trim());
+   markWalk(l,s=>s.replace(/⟦(\d+)\|([^⟦⟧]*)⟧/g,(m,i,t)=>{const v=val[i];return v==null||v===t?'⟦'+t+'⟧':v}));
+   delete l.unsure;d.innerHTML='';res(true)};
+ });
+}
 async function generate(){
  if(busy)return;const f=st.form,s=S(f.subj);
  if(!photos.length&&!f.notes.trim())return status('Přidej aspoň jednu fotku nebo vlož text zápisů.',true);
@@ -464,12 +497,16 @@ Další části:
 - tip = 1–2 věty, na co se zaměřit při opakování na test (konkrétně, s tučnými pojmy).
 - svg = jednoduché přehledné schéma, nákres nebo diagram k látce (pokud se látka dá znázornit, jinak ""). Pravidla: <svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg">, jen prvky rect, circle, ellipse, line, polyline, polygon, path, text, g; čáry stroke="currentColor" stroke-width 2–3; zvýrazněné prvky class="acc", světlé výplně class="tint", jinak fill="none"; popisky česky font-family="Arial" font-size 14–16 fill="currentColor"; text se nesmí překrývat ani vylézat z plochy; žádné skripty, obrázky ani odkazy. figure = popisek schématu.
 - 10 až 14 kartiček (otázka, krátká odpověď) a 8 až 12 testových otázek se 4 možnostmi, z nichž právě jedna je správná a špatné jsou věrohodné. V kartičkách a otázkách tučné písmo nepoužívej.
+Nečitelná místa:
+- Nečitelné, rozmazané, useknuté nebo nejisté místo NIKDY nevynechávej ani lekci nezkracuj. Napiš nejpravděpodobnější znění podle kontextu (okolní text, látka, předmět) a označ ho [?odhad?], např. "Pyramidu dal postavit faraon [?Chufu?]." Označ jen to nejisté slovo nebo krátkou frázi, ne celou větu.
+- Do vzorců v LaTeXu, kartiček ani testových otázek značky [? ?] nedávej.
+- nejasnosti = seznam všech označených míst: [{"odhad":"…","kontext":"pár slov ze zápisů kolem místa","proc":"proč je to nejisté, např. rozmazané, škrtnuté, nečitelný rukopis"}], když žádná nejsou, tak [].
 Formát textu (dodrž přesně, výstup se zobrazuje přímo žákovi):
 - Používej jen **tučné** zvýraznění. Žádné jiné značky Markdownu (mřížky, jednoduché hvězdičky, podtržítka, zpětné apostrofy), žádné HTML.
 - Matematiku piš jen uvnitř \\( … \\) a každou otevřenou \\( vždy uzavři \\). Běžná slova do \\( … \\) nedávej. Nepoužívej $.
 - Do textů nepiš hranaté ani složené závorky, uvozovky z JSONu ani zbytky kódu.
 Vrať pouze JSON tohoto tvaru:
-{"title":"…","subtitle":"…","topic":"…","keyterms":[["pojem","definice"]],"sheet":[["nadpis",["**Pojem:** vysvětlení"],null,{"callout":"…"}],["nadpis",[],[["záhlaví 1","záhlaví 2"],["buňka","buňka"]],null]],"summary":["…"],"tip":"…","svg":"<svg …>…</svg>","figure":"…","cards":[["otázka","odpověď"]],"qs":[["otázka","správná","špatná1","špatná2","špatná3"]]}
+{"title":"…","subtitle":"…","topic":"…","keyterms":[["pojem","definice"]],"sheet":[["nadpis",["**Pojem:** vysvětlení"],null,{"callout":"…"}],["nadpis",[],[["záhlaví 1","záhlaví 2"],["buňka","buňka"]],null]],"summary":["…"],"tip":"…","svg":"<svg …>…</svg>","figure":"…","cards":[["otázka","odpověď"]],"qs":[["otázka","správná","špatná1","špatná2","špatná3"]],"nejasnosti":[{"odhad":"…","kontext":"…","proc":"…"}]}
 ${f.notes.trim()?`\nText zápisů:\n"""\n${f.notes.trim()}\n"""`:''}`;
  busy=true;$('#gen').disabled=true;genAC=new AbortController();{const c=$('#gcancel');if(c)c.style.display=""}status(`Čtu ${photos.length?photos.length+' '+pl(photos.length,'fotku','fotky','fotek')+(f.notes.trim()?' a text':''):'text'} a skládám lekci… obvykle to trvá do minuty.`,false);
  try{
@@ -479,6 +516,9 @@ ${f.notes.trim()?`\nText zápisů:\n"""\n${f.notes.trim()}\n"""`:''}`;
   const l=norm(raw,f);
   if(l&&l.svg)l.svg=await cleanSvg(l.svg);
   if(!l)throw{message:'AI vrátila neúplnou lekci. Zkus to prosím znovu.'};
+  status('Lekce je hotová. Zkontroluj prosím nejasná místa.',false);
+  const ok=await reviewUnsure(l);
+  if(!ok){busy=false;genAC=null;const b=$('#gen');if(b)b.disabled=false;{const c=$('#gcancel');if(c)c.style.display="none"}status('Lekce nebyla uložena. Fotky i text zůstaly, můžeš to zkusit znovu.',true);return}
   lessons.push(l);save();syncUp(l);
   photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];st.form={subj:f.subj,title:'',notes:'',excl:''};
   busy=false;genAC=null;go({view:'lesson',lid:l.id,subj:l.subject,tab:'prehled'});
@@ -488,6 +528,7 @@ ${f.notes.trim()?`\nText zápisů:\n"""\n${f.notes.trim()}\n"""`:''}`;
 /* úklid textu z AI: žádné syrové značky, neuzavřené závorky ani zbytky JSONu */
 function cleanAI(t){
  let x=String(t??'');
+ x=x.replace(/\[\?\]/g,'⟦…⟧').replace(/\[\?\s*([^\[\]]*?)\s*\?\]/g,'⟦$1⟧');
  x=x.replace(/\s*(?:[()\[\]{}§|\/]\s*){3,}/g,m=>/^\s*(\[()\[\]]\s*){1,2}$/.test(m)||!/[\]}§]|\)\s*\)|\(\s*\(/.test(m)?m:' '); // shluky závorek „(§))]]]))“
  x=x.replace(/\\\\(?=[()\[\]])/g,'\\');                      // \\( → \(
  x=x.replace(/\$\$([^$]+)\$\$/g,'\\[$1\\]').replace(/\$([^$\n]{1,80})\$/g,'\\($1\\)'); // $…$ → \(…\)
@@ -527,7 +568,7 @@ function norm(r,f){
  return {id:'ai-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),subject:f.subj,ai:true,created:Date.now(),
   title:str(f.title)||str(r.title)||'Nová lekce',subtitle:str(r.subtitle),topic:str(r.topic),tip:str(r.tip),
   keyterms:pairs(r.keyterms).slice(0,16),summary:(Array.isArray(r.summary)?r.summary:[]).map(str).filter(Boolean).slice(0,8),
-  svg:/^<svg[\s>]/i.test(svg)?svg:'',figure:str(r.figure),sheet,cards:cards.map(c=>c.map(plain)),qs:qs.map(q=>q.map(plain))};
+  svg:/^<svg[\s>]/i.test(svg)?svg:'',unsure:(Array.isArray(r.nejasnosti)?r.nejasnosti:[]).filter(u=>u&&typeof u==='object').map(u=>({odhad:raw(u.odhad).replace(/^\[\?\s*|\s*\?\]$/g,''),kontext:raw(u.kontext),proc:raw(u.proc)})).slice(0,60),figure:str(r.figure),sheet,cards:cards.map(c=>c.map(plain)),qs:qs.map(q=>q.map(plain))};
 }
 const PURIFY='https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js';
 async function cleanSvg(svg){try{await loadJs(PURIFY);const c=window.DOMPurify.sanitize(svg,{USE_PROFILES:{svg:true},FORBID_TAGS:['image','use','a','foreignObject','style','animate','set'],FORBID_ATTR:['href','xlink:href','style']});return /^<svg[\s>]/i.test(c)?c:''}catch(e){return ''}}
@@ -728,7 +769,7 @@ document.addEventListener('click',e=>{
  if(d.test==='next'&&test){if(test.i+1<test.items.length)test.i++;else{test.done=true;const n=test.items.length,ok=test.items.filter((it,i)=>it.opts[test.ans[i]]===it.ok).length,p=Math.round(ok/n*100),b=LS.get('vs_best_'+l.id,null);if(b==null||p>b){LS.set('vs_best_'+l.id,p);test.newBest=b!=null}}return render()}
 });
 document.addEventListener('change',e=>{if(e.target.id==='hideknown'){card.hide=e.target.checked;card.i=0;render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#dlg').innerHTML=''});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg .rvw'))$('#dlg').innerHTML=''});
 
 /* ---------- Google Gemini ---------- */
 const MODELS=[['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite (doporučeno, bezplatné)'],['gemini-3.8-flash','Gemini 3.8 Flash'],['gemini-3.6-flash','Gemini 3.6 Flash']];
