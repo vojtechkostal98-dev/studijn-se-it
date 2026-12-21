@@ -419,7 +419,7 @@ function bindCreator(){
  const d=$('#drop');d.addEventListener('dragover',e=>{e.preventDefault()});d.addEventListener('drop',e=>{e.preventDefault();addPhotos(e.dataTransfer.files)});
  $('#gen').addEventListener('click',generate);$('#gcancel').addEventListener('click',()=>genAC?.abort());
  drawThumbs();
- if(!gKey())status('Pro AI tvůrce nejdřív vlož v Nastavení (⚙️) svůj bezplatný klíč Google Gemini.',false);
+ if(!anyKey())status('Pro AI tvůrce nejdřív vlož v Nastavení (⚙️) svůj bezplatný klíč Google Gemini.',false);
 }
 function drawThumbs(){const t=$('#thumbs');if(!t)return;t.innerHTML='';photos.forEach((p,i)=>{const d=document.createElement('div');d.innerHTML=`<img alt="Fotka ${i+1}"><button type="button" aria-label="Odebrat fotku">×</button>`;d.querySelector('img').src=p.url;d.querySelector('button').onclick=()=>{URL.revokeObjectURL(p.url);photos.splice(i,1);drawThumbs()};t.appendChild(d)})}
 async function addPhotos(fl){
@@ -437,7 +437,7 @@ function status(t,err){const e=$('#cstatus');if(!e)return;e.className='status'+(
 async function generate(){
  if(busy)return;const f=st.form,s=S(f.subj);
  if(!photos.length&&!f.notes.trim())return status('Přidej aspoň jednu fotku nebo vlož text zápisů.',true);
- if(!gKey())return status('Chybí klíč Google Gemini. Vlož ho v Nastavení (⚙️).',true);
+ if(!anyKey())return status('Chybí klíč Google Gemini. Vlož ho v Nastavení (⚙️).',true);
  const prompt=`Jsi zkušený učitel a grafik studijních materiálů. Z přiložených fotek školních zápisů a/nebo z textu níže vytvoř studijní lekci, ze které vznikne profesionální studijní list A4.
 Předmět: ${s.n}.${f.title.trim()?`\nNázev lekce: ${f.title.trim()}.`:''}
 Obecná pravidla:
@@ -553,13 +553,13 @@ function bindAdvisor(){
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(inp.value)}});
  document.querySelectorAll('[data-qk]').forEach(b=>b.onclick=()=>ask(b.dataset.qk));
  const mic=$('#mic');if(dict){mic.hidden=false;mic.onclick=toggleMic;mic.classList.toggle('on',dictOn)}
- if(!gKey())$('#chint').textContent='Pro AI poradce nejdřív vlož v Nastavení (⚙️) klíč Google Gemini.';
+ if(!anyKey())$('#chint').textContent='Pro AI poradce nejdřív vlož v Nastavení (⚙️) klíč Google Gemini.';
 }
 function lessonCtx(l){if(!l)return 'Žák nevybral žádnou lekci.';
  return `Žák se učí lekci „${l.title}“ (${S(l.subject).n}). Obsah lekce:\n`+l.sheet.map(([h,b,t])=>`${h}: ${b.map(plain).join('; ')}${t?' | tabulka: '+t.map(r=>r.map(plain).join(' – ')).join('; '):''}`).join('\n')+`\nKartičky: `+l.cards.map(c=>c[0]+' – '+c[1]).join(' | ')+`\nTestové otázky (první odpověď je správná): `+l.qs.map(q=>q[0]+' → '+q[1]).join(' | ');}
 async function ask(text){
  text=String(text||'').trim();if(!text||busy)return;
- if(!gKey()){$('#chint').textContent='Chybí klíč Google Gemini. Vlož ho v Nastavení (⚙️).';return}
+ if(!anyKey()){$('#chint').textContent='Chybí klíč Google Gemini. Vlož ho v Nastavení (⚙️).';return}
  if(dictOn)toggleMic();
  const l=findL(st.chatL);
  st.chat.push({role:'user',content:text});const ai={role:'assistant',content:''};st.chat.push(ai);
@@ -703,6 +703,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#dlg').innerHTML=
 /* ---------- Google Gemini ---------- */
 const MODELS=[['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite (doporučeno, bezplatné)'],['gemini-3.8-flash','Gemini 3.8 Flash'],['gemini-3.6-flash','Gemini 3.6 Flash']];
 const gKey=()=>LS.get('vs_gkey','');
+const oKey=()=>LS.get('vs_okey','');
+const anyKey=()=>gKey()||oKey();
 const gModel=()=>LS.get('vs_gmodel2',MODELS[0][0]);
 const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
 const mLabel=m=>(MODELS.find(x=>x[0]===m)||[m,m])[1].replace(/\s*\(.*\)$/,'');
@@ -730,26 +732,73 @@ async function gCall(model,body,stream,onText,o={}){
   return text;
  }finally{clearTimeout(tm);o.signal?.removeEventListener('abort',onAbort)}
 }
-/* Pořadí: zvolený model, pak záložní. Při přetížení / vypršení se nečeká na stejný model,
-   jde se hned na další; pokud zbývá čas, zkusí se zvolený model ještě jednou na konci. */
+/* ---------- záložní AI: OpenRouter (bezplatné modely s obrázky) ---------- */
+const OR_MODELS=[['google/gemma-4-31b-it:free','Gemma 4 31B (OpenRouter)'],['openrouter/free','OpenRouter Free']];
+function toOA(body){
+ return body.contents.map(c=>{const parts=c.parts.map(p=>p.inline_data?{type:'image_url',image_url:{url:`data:${p.inline_data.mime_type};base64,${p.inline_data.data}`}}:{type:'text',text:p.text||''});
+  return {role:c.role==='model'?'assistant':'user',content:parts.every(p=>p.type==='text')?parts.map(p=>p.text).join('\n'):parts}});
+}
+async function orCall(model,body,o={}){
+ const key=oKey();if(!key)throw{code:'no_key',message:'Chybí klíč OpenRouter.'};
+ if(o.signal?.aborted)throw{code:'cancelled',message:'Generování bylo zrušeno.'};
+ const ac=new AbortController(),onAbort=()=>ac.abort();o.signal?.addEventListener('abort',onAbort);
+ let timedOut=false;const tm=setTimeout(()=>{timedOut=true;ac.abort()},o.timeout||60000);
+ const fail=e=>o.signal?.aborted?{code:'cancelled',message:'Generování bylo zrušeno.'}:timedOut?{code:'timeout',message:'AI neodpověděla včas.'}:e;
+ try{
+  let r;try{r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:ac.signal,
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'X-Title':'Studijni sesit'},
+   body:JSON.stringify({model,messages:toOA(body),temperature:body.generationConfig?.temperature??.5})})}
+  catch(e){throw fail({code:'net',message:'Nepodařilo se spojit s OpenRouter.'})}
+  let j=null;try{j=await r.json()}catch(e){if(r.ok)throw fail({code:'net',message:'Odpověď OpenRouter se nepodařilo načíst.'})}
+  const m=j?.error?.message||'';
+  if(r.status===401||r.status===403&&/key/i.test(m))throw{code:'or_bad_key',message:'OpenRouter klíč nepřijal. Zkontroluj ho v Nastavení (⚙️).'};
+  if(r.status===402)throw{code:'or_credit',message:'OpenRouter hlásí záporný zůstatek účtu, bezplatné modely jsou zablokované.'};
+  if(r.status===429)throw{code:'rate_limited',message:'Denní limit OpenRouter je vyčerpaný.'};
+  if(r.status>=500||r.status===408)throw{code:'overloaded',message:'OpenRouter je přetížený.'};
+  if(!r.ok||j?.error)throw{code:'http',message:'OpenRouter vrátil chybu '+r.status+(m?': '+m.slice(0,160):'')};
+  const t=j?.choices?.[0]?.message?.content;const txt=Array.isArray(t)?t.map(x=>x.text||'').join(''):String(t||'');
+  if(!txt.trim())throw{code:'empty',message:'OpenRouter nevrátil žádnou odpověď.'};
+  return txt;
+ }finally{clearTimeout(tm);o.signal?.removeEventListener('abort',onAbort)}
+}
+/* Pořadí: zvolený model Gemini, pak záložní modely Gemini. Při přetížení / vypršení se nečeká na stejný model,
+   jde se hned na další. Je-li zadaný klíč OpenRouter, dostane Gemini nejvýš 50 s a zbytek času záložní AI;
+   jinak se na konci zkusí zvolený model Gemini ještě jednou. */
 async function gTry(body,stream,onText,o={}){
- const t0=Date.now(),total=o.total||90000,per=o.perTry||55000;
- const first=gModel(),order=[first,...MODELS.map(m=>m[0]).filter(m=>m!==first),first];
- let last,best;const rank={overloaded:5,timeout:4,rate_limited:3,empty:2,http:1};
- for(let i=0;i<order.length;i++){
-  const m=order[i],left=total-(Date.now()-t0);
+ const hasOR=!!oKey(),hasG=!!gKey();
+ const t0=Date.now(),total=o.total||(hasOR&&hasG?100000:90000),per=o.perTry||(hasOR?40000:55000);
+ const gBudget=hasOR?(hasG?50000:0):total;
+ const first=gModel(),gOrder=hasG?[first,...MODELS.map(m=>m[0]).filter(m=>m!==first),...(hasOR?[]:[first])]:[];
+ const n=gOrder.length+(hasOR?OR_MODELS.length:0);
+ let best,orErr;const rank={overloaded:5,timeout:4,rate_limited:3,empty:2,http:1,no_model:0};
+ const note=e=>{if(!best||(rank[e.code]||0)>(rank[best.code]||0))best=e};
+ const cancel=()=>{if(o.signal?.aborted)throw{code:'cancelled',message:'Generování bylo zrušeno.'}};
+ if(!hasG&&!hasOR)throw{code:'no_key',message:'Chybí klíč pro AI. Vlož ho v Nastavení (⚙️).'};
+ for(let i=0;i<gOrder.length;i++){
+  const m=gOrder[i],left=gBudget-(Date.now()-t0);
   if(left<8000)break;
-  if(i===order.length-1&&!(best&&['overloaded','timeout','rate_limited'].includes(best.code)))break;
-  if(i===order.length-1){o.onProgress?.(m,i+1,order.length,true);await new Promise(ok=>setTimeout(ok,4000));if(o.signal?.aborted)throw{code:'cancelled',message:'Generování bylo zrušeno.'}}
-  o.onProgress?.(m,i+1,order.length);
+  const retry=!hasOR&&i===gOrder.length-1;
+  if(retry&&!(best&&['overloaded','timeout','rate_limited'].includes(best.code)))break;
+  if(retry){await new Promise(ok=>setTimeout(ok,4000));cancel()}
+  o.onProgress?.(m,i+1,n);
   try{return await gCall(m,body,stream,onText,{signal:o.signal,timeout:Math.min(per,left)})}
-  catch(e){last=e;if(['no_key','bad_key','net','cancelled'].includes(e.code))throw e;
-   if(!best||(rank[e.code]||0)>(rank[best.code]||0))best=e}
+  catch(e){if(e.code==='cancelled')throw e;
+   if(['no_key','bad_key','net'].includes(e.code)&&!hasOR)throw e;
+   if(e.code==='bad_key'||e.code==='net'){best=e;break}
+   note(e)}
  }
- const e=best||last||{};
- if(e.code==='overloaded')throw{code:'overloaded',message:'AI je teď přetížená (Google hlásí chybu 503). Zkus to prosím za pár minut znovu.'};
- if(e.code==='timeout')throw{code:'timeout',message:'AI neodpověděla do 90 sekund. Zkus to znovu, případně s méně fotkami.'};
- throw e;
+ if(hasOR)for(let i=0;i<OR_MODELS.length;i++){
+  const [m,label]=OR_MODELS[i],left=total-(Date.now()-t0);
+  if(left<8000)break;cancel();
+  o.onProgress?.(label,gOrder.length+i+1,n);
+  try{const t=await orCall(m,body,{signal:o.signal,timeout:Math.min(i?left:Math.max(per,left*.6),left)});onText?.({text:t});return t}
+  catch(e){if(e.code==='cancelled')throw e;orErr=e;if(['or_bad_key','or_credit','net'].includes(e.code))break}
+ }
+ const e=best||orErr||{};
+ const extra=orErr&&best?' Záložní AI: '+orErr.message:'';
+ if(e.code==='overloaded')throw{code:'overloaded',message:'AI je teď přetížená. Zkus to prosím za pár minut znovu.'+extra};
+ if(e.code==='timeout')throw{code:'timeout',message:'AI neodpověděla včas. Zkus to znovu, případně s méně fotkami.'+extra};
+ throw {...e,message:(e.message||'Něco se pokazilo.')+extra};
 }
 async function gemini(msgs,opts={}){
  const contents=(typeof msgs==='string'?[{role:'user',content:msgs}]:msgs).map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
@@ -774,6 +823,11 @@ function vSettings(){
  <label class="f" for="gmodel">Model</label><select id="gmodel">${MODELS.map(([v,n])=>`<option value="${v}" ${gModel()===v?'selected':''}>${n}</option>`).join('')}</select>
  <div class="ctr" style="justify-content:flex-start"><button class="btn" id="gsave">Uložit</button><button class="btn sec" id="gtest">Vyzkoušet spojení</button></div>
  <div id="gstat"></div></div>
+ <div class="box" style="margin-top:16px"><h2>Záložní AI – OpenRouter (nepovinné)</h2>
+ <p class="hint">Když je Gemini přetížené nebo neodpovídá, aplikace se sama přepne na bezplatné modely přes OpenRouter (umí číst i fotky). Klíč zdarma získáš na <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>: přihlásit se → „Create API Key“ → zkopírovat → vložit sem. Zdarma je asi 50 dotazů denně.</p>
+ <label class="f" for="okey">Klíč OpenRouter</label><input type="text" id="okey" autocomplete="off" spellcheck="false" placeholder="sk-or-…" value="${esc(oKey())}">
+ <div class="ctr" style="justify-content:flex-start"><button class="btn" id="osave">Uložit</button><button class="btn sec" id="otest">Vyzkoušet spojení</button></div>
+ <div id="ostat"></div></div>
  <div class="box" style="margin-top:16px"><h2>Záloha lekcí</h2>
  <p class="hint">Lekce a pokrok jsou uložené jen v tomto prohlížeči. Občas si stáhni zálohu, ať o ně nepřijdeš, a stejně je přeneseš i do jiného zařízení.</p>
  <div class="ctr" style="justify-content:flex-start"><button class="btn sec" id="bexp">⬇️ Stáhnout zálohu</button><label class="btn sec" for="bimp" style="cursor:pointer">⬆️ Nahrát zálohu</label><input type="file" id="bimp" accept=".json,application/json" hidden></div>
@@ -783,9 +837,12 @@ function bindSettings(){
  const st2=(id,t,err)=>{const e=$('#'+id);e.className='status'+(err?' err':'');e.textContent=t};
  $('#gsave').onclick=()=>{LS.set('vs_gkey',$('#gkey').value.trim());LS.set('vs_gmodel2',$('#gmodel').value);st2('gstat','Uloženo ✓')};
  $('#gtest').onclick=async()=>{LS.set('vs_gkey',$('#gkey').value.trim());LS.set('vs_gmodel2',$('#gmodel').value);st2('gstat','Zkouším…');
-  try{const r=await gemini('Odpověz jedním českým slovem: funguje?');st2('gstat','Spojení funguje ✓ ('+r.text.trim().slice(0,40)+')')}catch(e){st2('gstat',e.message||'Nepodařilo se.',true)}};
+  try{const t=await gCall(gModel(),{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},false,null,{timeout:45000});st2('gstat','Spojení funguje ✓ ('+t.trim().slice(0,40)+')')}catch(e){st2('gstat',e.message||'Nepodařilo se.',true)}};
+ $('#osave').onclick=()=>{LS.set('vs_okey',$('#okey').value.trim());st2('ostat','Uloženo ✓')};
+ $('#otest').onclick=async()=>{LS.set('vs_okey',$('#okey').value.trim());if(!oKey())return st2('ostat','Nejdřív vlož klíč.',true);st2('ostat','Zkouším…');
+  try{const t=await orCall(OR_MODELS[0][0],{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},{timeout:45000}).catch(e=>e.code==='or_bad_key'?Promise.reject(e):orCall(OR_MODELS[1][0],{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},{timeout:45000}));st2('ostat','Spojení funguje ✓ ('+t.trim().slice(0,40)+')')}catch(e){st2('ostat',e.message||'Nepodařilo se.',true)}};
  $('#bexp').onclick=()=>{const data={app:'studijni-sesit',v:1,date:new Date().toISOString(),ls:{}};
-  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('vs_')&&k!=='vs_gkey')data.ls[k]=localStorage.getItem(k)}}catch(e){}
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('vs_')&&k!=='vs_gkey'&&k!=='vs_okey')data.ls[k]=localStorage.getItem(k)}}catch(e){}
   const d=new Date(),n=`studijni-sesit-zaloha-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
   dl.save({filename:n,data:new Blob([JSON.stringify(data)],{type:'application/json'})});st2('bstat','Záloha stažena ✓')};
  $('#bimp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
