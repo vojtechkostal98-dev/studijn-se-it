@@ -198,6 +198,14 @@ textarea{min-height:130px;resize:vertical}
 .a4 .af b{color:#64748b;font-weight:400}
 .a4 mjx-container{overflow:visible}
 .a4 mjx-assistive-mml{display:none!important}
+.a4 .sm1{line-height:1.7;hyphens:manual;-webkit-hyphens:manual}.a4 .sm1>b:first-child{color:var(--hi)}
+.a4 .ktt td:first-child{width:32%}
+.a4 .tl{border-left:0}
+.chg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.chc{border:1px solid var(--line,#d5deea);border-radius:10px;padding:10px 12px;text-align:center;background:var(--card,#fff)}
+.chn{font-weight:700;margin-bottom:2px}.chf{font-size:17px;margin:2px 0 6px}
+.chs svg{width:100%;height:150px}.chs .err{font-size:12px;color:var(--mut,#64748b)}
+.a4 .chg{grid-template-columns:repeat(3,1fr);gap:10px}.a4 .chc{border-color:#d5deea;border-radius:0;background:#f8fafc;padding:8px 10px}.a4 .chn{color:var(--a);font-size:13px}.a4 .chs svg{height:120px}
 .dlg p{color:var(--mut)}
 mark.odh{background:#fff1b8;color:inherit;border-radius:4px;padding:0 3px;box-shadow:inset 0 -2px 0 #e9b949}
 .rvw{max-width:640px!important;max-height:88vh;overflow:auto}
@@ -294,6 +302,7 @@ function blockHTML([h,b,t,x],i){
  if(t)out.push(`<div class="ab">${take()}<div class="scroll intbl">${tbl(t)}</div></div>`);
  if(Array.isArray(x.formula)&&x.formula.length)out.push(`<div class="ab fx">${take()}${x.formula.map(f=>{const[a,c]=Array.isArray(f)?f:[f,''];return `<div>\\[${esc(a)}\\]${c?`<small>${esc(c)}</small>`:''}</div>`}).join('')}</div>`);
  if(x.example&&x.example.zadani){const e=x.example;out.push(`<div class="ab ex">${take()}<div class="lab">Řešený příklad</div><p>${rich(e.zadani)}</p><ol>${(e.kroky||[]).map((k,j)=>`<li><span class="n">${j+1}</span><span>${rich(k)}</span></li>`).join('')}</ol>${e.vysledek?`<p class="rs"><b>Výsledek:</b> ${rich(e.vysledek)}</p>`:''}</div>`)}
+ if(Array.isArray(x.chem)&&x.chem.length)out.push(`<div class="ab chm">${take()}<div class="lab">Vzorce látek</div><div class="chg">${x.chem.map(c=>`<div class="chc"><div class="chn">${esc(c.nazev)}</div><div class="chf" data-sum="${esc(c.sum)}">${c.sum?`\\(\\ce{${esc(c.sum)}}\\)`:''}</div><div class="chs" data-smiles="${esc(c.smiles)}"></div></div>`).join('')}</div></div>`);
  if(x.callout)out.push(`<div class="ab co">${take()}<div class="lab">Zapamatuj si</div>${rich(x.callout)}</div>`);
  if(head)out.push(`<div class="ab">${head}</div>`);
  return out;
@@ -330,7 +339,7 @@ function render(){
  if(v==='creator')bindCreator();
  if(v==='advisor')bindAdvisor();
  if(v==='settings')bindSettings();
- typeset(app);
+ typeset(app);drawChem(app);
 }
 
 function vHome(){
@@ -479,8 +488,8 @@ const draftKey=(f,ph)=>[f.subj,f.title.trim(),f.notes.trim().length,f.notes.trim
 const getDraft=()=>LS.get('vs_draft',null);
 const setDraft=d=>{try{LS.set('vs_draft',d)}catch(e){}};
 function draftInfo(){const d=getDraft();if(!d||!d.plan)return '';
- const done=Object.keys(d.blocks||{}).length,n=d.plan.oddily.length;
- return `Rozpracovaná lekce „${d.plan.title||'bez názvu'}“: hotovo ${done}/${n} oddílů${d.extras?' a kartičky':''}. Se stejnými fotkami a textem klepni na Vytvořit lekci a budu pokračovat.`}
+ const done=Object.keys(d.blocks||{}).length,n=d.plan.oddily.length,ch=Object.keys(d.checked||{}).length;
+ return `Rozpracovaná lekce „${d.plan.title||'bez názvu'}“: přepsáno ${done}/${n} oddílů, zkontrolováno ${ch}/${n}${d.extras?', kartičky hotové':''}. Se stejnými fotkami a textem klepni na Vytvořit lekci a budu pokračovat.`}
 async function generate(){
  if(busy)return;const f=st.form,s=S(f.subj);
  if(!photos.length&&!f.notes.trim())return status('Přidej aspoň jednu fotku nebo vlož text zápisů.',true);
@@ -496,7 +505,9 @@ ${f.excl.trim()?`- Z fotek NEBER tohle: ${f.excl.trim()}\n`:''}Blok = [nadpis be
   "formula": [["LaTeX vzorce bez \\( a \\)","krátký popis"]];
   "example": {"zadani":"…","kroky":["…"],"vysledek":"…"} – řešený příklad ze zápisů;
   "timeline": [["rok/období","událost"]] – všechny položky ze zápisů, chronologicky;
-  "callout": "jedna věta ze zápisů, kterou si žák musí zapamatovat".
+  "callout": "jedna věta ze zápisů, kterou si žák musí zapamatovat";
+  "chem": [{"nazev":"ethanol","sumarni":"C2H6O","smiles":"CCO"}] – VŽDY, když se v oddílu vyskytuje chemická látka (název nebo vzorec): každá látka jednou, sumární vzorec bez \\ce a přesný SMILES pro strukturní vzorec (anorganické soli jako ionty, např. "[Na+].[Cl-]").
+Chemické vzorce v textu piš jako \\(\\ce{H2SO4}\\), rovnice reakcí jako \\(\\ce{2H2 + O2 -> 2H2O}\\).
 Nečitelná místa:
 - Nečitelné, rozmazané, useknuté nebo nejisté místo NIKDY nevynechávej. Napiš nejpravděpodobnější znění podle kontextu a označ ho [?odhad?], např. "faraon [?Chufu?]". Označ jen nejisté slovo nebo krátkou frázi. Do vzorců v LaTeXu značky nedávej.
 - nejasnosti = [{"odhad":"…","kontext":"pár slov ze zápisů kolem místa","proc":"proč je to nejisté"}], když žádná nejsou, tak [].
@@ -535,6 +546,27 @@ ${RULES}
 Oddíl může mít jeden nebo několik bloků (podnadpisů). Vrať pouze JSON: {"bloky":[["nadpis",["**Pojem:** text"],null,null]],"nejasnosti":[]}${NOTES}`;
    const j=await ask(sp,withImgs(prog(`Oddíl ${k+1}/${N}: ${o.nadpis} –`),o.fotky),j=>Array.isArray(j.bloky)&&j.bloky.some(b=>Array.isArray(b)&&b.length>=2));
    d.blocks[k]=j.bloky.filter(b=>Array.isArray(b)&&b.length>=2);d.unsure[k]=Array.isArray(j.nejasnosti)?j.nejasnosti:[];setDraft(d);
+  }
+  /* 2b) kontrola přesnosti: každý oddíl ještě jednou porovnat se zápisy */
+  d.checked=d.checked||{};
+  for(let k=0;k<N;k++){
+   if(d.checked[k])continue;stage=`kontrola oddílu ${k+1}/${N}`;
+   const o=OD[k];
+   const vp=`Jsi pečlivý korektor. Níže je přepis oddílu č. ${k+1} z ${N} („${o.nadpis}“) ze žákových zápisů (předmět ${s.n}). Porovnej ho slovo po slově s přiloženými zápisy.
+- Oprav všechno, co v zápisech není nebo je tam jinak (čísla, jednotky, jména, data, vzorce, chemické vzorce, pořadí). Nic nepřidávej a nic nevynechávej, nic nezkracuj.
+- Zachovej strukturu, tučné zvýraznění a formát. Existující značky [?…?] ponech, pokud je místo pořád nejisté; pokud ho teď přečteš jistě, značku odstraň.
+- Neshodu, kterou si netroufneš opravit, označ v textu [?navrhované znění?] a uveď ji v nejasnosti.
+${RULES}
+Vrať pouze JSON: {"bloky":[…opravené bloky ve stejném tvaru…],"opravy":["krátce, co jsi změnil"],"nejasnosti":[]}
+Přepis k ověření:
+${JSON.stringify({bloky:d.blocks[k]})}${NOTES}`;
+   try{
+    const j=await ask(vp,withImgs(prog(`Kontroluji oddíl ${k+1}/${N} proti zápisům –`),o.fotky),j=>Array.isArray(j.bloky)&&j.bloky.some(b=>Array.isArray(b)&&b.length>=2));
+    const nb=j.bloky.filter(b=>Array.isArray(b)&&b.length>=2);
+    const len=x=>JSON.stringify(x).length;
+    if(len(nb)>=len(d.blocks[k])*0.8){d.blocks[k]=nb;if(Array.isArray(j.nejasnosti))d.unsure[k]=[...(d.unsure[k]||[]),...j.nejasnosti]}  // kontrola nesmí lekci zkrátit
+   }catch(e){if(e.code==='cancelled')throw e}   // když kontrola selže, nechá se původní přepis
+   d.checked[k]=1;setDraft(d);
   }
   const sheet=OD.flatMap((_,k)=>d.blocks[k]||[]);
   /* 3) kartičky, kvíz, pojmy, shrnutí, schéma */
@@ -601,6 +633,7 @@ function norm(r,f){
   if(Array.isArray(x.formula)){const fs=x.formula.map(v=>Array.isArray(v)?[lx(v[0]),str(v[1])]:[lx(v),'']).filter(v=>v[0]);if(fs.length)o.formula=fs.slice(0,16)}
   if(x.example&&typeof x.example==='object'&&str(x.example.zadani))o.example={zadani:str(x.example.zadani),kroky:(Array.isArray(x.example.kroky)?x.example.kroky:[]).map(str).filter(Boolean).slice(0,20),vysledek:str(x.example.vysledek)};
   const tl=pairs(x.timeline);if(tl.length)o.timeline=tl.slice(0,40);
+  if(Array.isArray(x.chem)){const ch=x.chem.filter(c=>c&&typeof c==='object').map(c=>({nazev:str(c.nazev),sum:raw(c.sumarni||c.sum).replace(/\\ce\{|\}$|\\\(|\\\)|\$/g,'').replace(/\s+/g,''),smiles:raw(c.smiles).replace(/\s+/g,'')})).filter(c=>c.nazev&&(c.sum||c.smiles));if(ch.length)o.chem=ch.slice(0,24)}
   if(str(x.callout))o.callout=str(x.callout);
   return Object.keys(o).length?o:null};
  const sheet=(Array.isArray(r.sheet)?r.sheet:[]).filter(b=>Array.isArray(b)&&b.length>=2).map(([h,b,t,x])=>{const B=[str(h).replace(/^\d+[.)]\s*/,''),(Array.isArray(b)?b:b?[b]:[]).map(str).filter(Boolean),tb(t),ext(x)];if(!B[3]){B.length=B[2]?3:2}return B}).filter(b=>b[0]&&(b[1].length||b[2]||b[3]));
@@ -699,22 +732,44 @@ function toggleMic(){
  dict.start().catch(e=>{dictOn=false;mic?.classList.remove('on');const h=$('#chint');if(h&&e?.code==='not_granted')h.textContent='Diktování není povolené, piš prosím na klávesnici.'});
 }
 
+/* ---------- strukturní vzorce (SMILES → SVG, SmilesDrawer) ---------- */
+function formulaCounts(f){ // "Ca(OH)2·5H2O" → {Ca:1,O:7,H:12}
+ f=String(f||'').replace(/\^?\{?\d*[+-]\}?$/,'').replace(/[\s{}^_]/g,'');
+ const tot={};
+ for(const part of f.split(/[·.*•]/)){let m=part.match(/^(\d+)(.*)$/),mul=1,p=part;if(m){mul=+m[1];p=m[2]}
+  const st=[{}];const re=/([A-Z][a-z]?)(\d*)|(\()|(\))(\d*)/g;let r;
+  while((r=re.exec(p))){if(r[1]){const o=st[st.length-1];o[r[1]]=(o[r[1]]||0)+(+r[2]||1)}else if(r[3])st.push({});else if(r[4]){const o=st.pop(),k=+r[5]||1,t=st[st.length-1];for(const e in o)t[e]=(t[e]||0)+o[e]*k}}
+  for(const e in st[0])tot[e]=(tot[e]||0)+st[0][e]*mul}
+ return tot}
+const sameCounts=(a,b)=>{const k=new Set([...Object.keys(a),...Object.keys(b)]);for(const e of k)if((a[e]||0)!==(b[e]||0))return false;return k.size>0};
+async function drawChem(root){
+ const els=[...(root||document).querySelectorAll('.chs[data-smiles]:not([data-done])')];if(!els.length)return;
+ try{await loadJs('https://cdn.jsdelivr.net/npm/smiles-drawer@2.4.2/dist/smiles-drawer.min.js')}catch(e){els.forEach(el=>{el.innerHTML='<span class="err">Strukturní vzorec se nepodařilo načíst (chybí internet?).</span>'});return}
+ const SD=window.SmilesDrawer;if(!SD)return;
+ for(const el of els){el.dataset.done='1';const smi=el.dataset.smiles;if(!smi)continue;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');el.appendChild(svg);
+  const fx=el.parentElement.querySelector('.chf');
+  await new Promise(ok=>SD.parse(smi,tree=>{try{
+    const d=new SD.SvgDrawer({width:240,height:160,bondThickness:1.2,fontSizeLarge:7,fontSizeSmall:5,compactDrawing:false});
+    d.draw(tree,svg,'light');
+    const calc=d.getMolecularFormula?d.getMolecularFormula():'';
+    /* sumární vzorec ověřit proti struktuře; když nesedí, použít spočítaný */
+    if(calc&&fx&&!sameCounts(formulaCounts(fx.dataset.sum),formulaCounts(calc))){fx.dataset.sum=calc;fx.textContent=`\\(\\ce{${calc}}\\)`;fx.title='Sumární vzorec spočítaný ze struktury'}
+   }catch(e){el.innerHTML='<span class="err">Strukturu nejde nakreslit.</span>'}ok()},()=>{el.innerHTML='<span class="err">Strukturu nejde nakreslit.</span>';ok()}));
+  if(fx&&window.MathJax?.typesetPromise)try{MathJax.typesetClear?.([fx]);await MathJax.typesetPromise([fx])}catch(e){}
+ }
+}
+
 /* ---------- zápis A4 → PDF ---------- */
 function loadJs(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.appendChild(e)})}
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mixW=(h,k)=>'#'+hex(h).map(v=>Math.round(v*(1-k)+255*k).toString(16).padStart(2,'0')).join('');
 function a4Blocks(l){
  const out=[];
- if(l.keyterms?.length)out.push(ktHTML(l));
  l.sheet.forEach((b,i)=>out.push(...blockHTML(b,i)));
  if(l.svg)out.push(figHTML(l));
- if(l.summary?.length)out.push(smHTML(l));
- if(l.tip)out.push(`<div class="ab atip"><div class="lab" style="color:var(--hi)">Tip k opakování na test</div> ${rich(l.tip)}</div>`);
- const qs=shuffle(l.qs).slice(0,6).map(q=>{const o=shuffle(q.slice(1,5));return {q:q[0],o,k:'abcd'[o.indexOf(q[1])]}});
- if(qs.length){
-  out.push(`<div class="ab qz"><h2><span class="no">✎</span><span>Otestuj se</span></h2><ol data-split>${qs.map((q,i)=>`<li><div class="qq"><span>${i+1}.</span><span>${esc(q.q)}</span></div><div class="o">${q.o.map((o,j)=>`<span>${'abcd'[j]}) ${esc(o)}</span>`).join('')}</div></li>`).join('')}</ol></div>`);
-  out.push(`<div class="ab key"><b>Řešení:</b> ${qs.map((q,i)=>`${i+1} ${q.k}`).join(' · ')}</div>`);
- }
+ if(l.summary?.length||l.tip)out.push(`<div class="ab sm sm1"><b>Shrnutí k zapamatování:</b> ${(l.summary||[]).map((v,j)=>`${j+1}) ${rich(v)}`).join(' ')}${l.tip?` <b>Tip k opakování:</b> ${rich(l.tip)}`:''}</div>`);
+ if(l.keyterms?.length)out.push(`<div class="ab"><h2><span class="no">${l.sheet.length+1}.</span><span>Přehled pojmů</span></h2><table class="ktt"><thead><tr><th>Pojem</th><th>Co to je</th></tr></thead><tbody data-split>${l.keyterms.map(([t,d])=>`<tr><td>${rich(t)}</td><td>${rich(d)}</td></tr>`).join('')}</tbody></table></div>`);
  return out;
 }
 function a4Page(l,n){const s=S(l.subject);
@@ -751,7 +806,7 @@ async function pdfPreview(l){
  }
  newPage();
  for(const h of a4Blocks(l)){const t=document.createElement('div');t.innerHTML=h;const el=t.firstElementChild;
-  body.appendChild(el);await ts(el);el.remove();await place(el)}
+  body.appendChild(el);await drawChem(el);await ts(el);el.remove();await place(el)}
  /* nadpis nesmí zůstat osamocený na konci stránky */
  pages.forEach((p,i)=>{p.querySelector('.pn').textContent=`Strana ${i+1} z ${pages.length}`});
  box.innerHTML='';
