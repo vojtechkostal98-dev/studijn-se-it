@@ -282,6 +282,7 @@ const rich0=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*
 /* ⟦odhad⟧ = místo, které AI z fotky odhadla a žák ho nepřepsal → jemně podbarvit */
 const rich=t=>{const s=String(t??'');if(!s.includes('⟦'))return rich0(s);
  return rich0(s.replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'\u0001$1\u0002')).replace(/\u0001/g,'<mark class="odh" title="Odhad AI – nečitelné místo v zápisech">').replace(/\u0002/g,'</mark>')};
+const str0=x=>typeof x==='string'?cleanAI(x.trim()):x==null?'':cleanAI(String(x));
 const plain=t=>unmark(t).replace(/\*\*/g,'');
 const tbl=t=>Array.isArray(t)&&t.length>1?`<table><thead><tr>${t[0].map(c=>`<th>${rich(c)}</th>`).join('')}</tr></thead><tbody data-split>${t.slice(1).map(r=>`<tr>${r.map(c=>`<td>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
 function blockHTML([h,b,t,x],i){
@@ -433,6 +434,7 @@ function bindCreator(){
  $('#gen').addEventListener('click',generate);$('#gcancel').addEventListener('click',()=>genAC?.abort());
  drawThumbs();
  if(!anyKey())status('Pro AI tvůrce nejdřív vlož v Nastavení (⚙️) svůj bezplatný klíč Google Gemini.',false);
+ else if(draftInfo())status(draftInfo(),false);
 }
 function drawThumbs(){const t=$('#thumbs');if(!t)return;t.innerHTML='';photos.forEach((p,i)=>{const d=document.createElement('div');d.innerHTML=`<img alt="Fotka ${i+1}"><button type="button" aria-label="Odebrat fotku">×</button>`;d.querySelector('img').src=p.url;d.querySelector('button').onclick=()=>{URL.revokeObjectURL(p.url);photos.splice(i,1);drawThumbs()};t.appendChild(d)})}
 async function addPhotos(fl){
@@ -470,75 +472,101 @@ function reviewUnsure(l){
    delete l.unsure;d.innerHTML='';res(true)};
  });
 }
+/* ---------- AI tvůrce: generování po částech (plán → oddíly → kartičky a kvíz) ----------
+   Každé volání je krátké, takže odpověď nenarazí na limit délky ani časový limit.
+   Hotové části se ukládají do localStorage (vs_draft); po chybě nebo zrušení se pokračuje od chybějící části. */
+const draftKey=(f,ph)=>[f.subj,f.title.trim(),f.notes.trim().length,f.notes.trim().slice(0,80),f.excl.trim(),ph.map(p=>p.blob.size).join(',')].join('|');
+const getDraft=()=>LS.get('vs_draft',null);
+const setDraft=d=>{try{LS.set('vs_draft',d)}catch(e){}};
+function draftInfo(){const d=getDraft();if(!d||!d.plan)return '';
+ const done=Object.keys(d.blocks||{}).length,n=d.plan.oddily.length;
+ return `Rozpracovaná lekce „${d.plan.title||'bez názvu'}“: hotovo ${done}/${n} oddílů${d.extras?' a kartičky':''}. Se stejnými fotkami a textem klepni na Vytvořit lekci a budu pokračovat.`}
 async function generate(){
  if(busy)return;const f=st.form,s=S(f.subj);
  if(!photos.length&&!f.notes.trim())return status('Přidej aspoň jednu fotku nebo vlož text zápisů.',true);
  if(!anyKey())return status('Chybí klíč Google Gemini. Vlož ho v Nastavení (⚙️).',true);
- const prompt=`Jsi zkušený učitel a grafik studijních materiálů. Z přiložených fotek školních zápisů a/nebo z textu níže vytvoř studijní lekci, ze které vznikne profesionální studijní list A4.
-Předmět: ${s.n}.${f.title.trim()?`\nNázev lekce: ${f.title.trim()}.`:''}
-Obecná pravidla:
+ const RULES=`Obecná pravidla:
 - Piš česky a spisovně. Text je PŘEPIS žákových zápisů, ne nový výklad: zachovej jeho formulace, pořadí látky i všechny příklady a poznámky.
-- NIC NEZKRACUJ A NEVYNECHÁVEJ. Každá informace ze zápisů (věty, odrážky, vzorce, tabulky, příklady, data, jména, zkratky) se musí v listu objevit. Jen rozluštíš rukopis, opravíš pravopis, rozepíšeš zkratky a hezky to uspořádáš a zvýrazníš. Nic nevymýšlej a nepřidávej vlastní vysvětlivky ani poznámky v závorkách, které v zápisech nejsou.
+- NIC NEZKRACUJ A NEVYNECHÁVEJ. Každá informace ze zápisů (věty, odrážky, vzorce, tabulky, příklady, data, jména, zkratky) se musí objevit. Jen rozluštíš rukopis, opravíš pravopis, rozepíšeš zkratky a hezky to uspořádáš a zvýrazníš. Nic nevymýšlej a nepřidávej vlastní vysvětlivky ani poznámky v závorkách, které v zápisech nejsou.
 - Ignoruj vše kolem zápisů na fotkách (stůl, ruce, sousední stránky, učebnice v pozadí, okraje).
-${f.excl.trim()?`- Z fotek NEBER tohle: ${f.excl.trim()}\n`:''}- Vzorce a matematické výrazy v textu zapiš v LaTeXu uvnitř \\( … \\).
-Studijní list (sheet):
-- Tolik tematických bloků, kolik látka potřebuje (podle nadpisů a celků v zápisech, klidně i 10 a víc). Blok = [nadpis bez čísla, [odrážky], tabulka nebo null, doplňky nebo null].
-- Odrážky: tolik, kolik je v zápisech potřeba (žádný limit). Každá začíná tučným pojmem s dvojtečkou a pokračuje textem ze zápisů, např. "**Vznik:** kolem roku **3100 př. n. l.** v údolí řeky **Nil**…". Tučně (**…**) zvýrazni klíčové pojmy, jména, data a výsledky uvnitř vět.
-- Tabulka (pole řádků, první řádek je záhlaví, 2–4 sloupce) tam, kde je v zápisech tabulka nebo přehled ke srovnání; obsah tabulky přepiš celý.
-- Doplňky = objekt s nepovinnými klíči (použij jen co sedí na látku, tolik, kolik odpovídá zápisům):
-  "formula": [["LaTeX vzorce bez \\( a \\)","krátký popis"]] – vzorce ze zápisů pro fyziku, matematiku, chemii;
-  "example": {"zadani":"…","kroky":["…"],"vysledek":"…"} – řešený příklad, jen je-li v zápisech nebo přímo vyplývá z jejich vzorců;
-  "timeline": [["rok/období","událost"]] – pro dějiny a vývoj, všechny položky ze zápisů, chronologicky;
-  "callout": "jedna věta, kterou si žák musí zapamatovat".
-Další části:
-- subtitle = jedna věta, co list shrnuje. topic = nadřazené téma o 1–2 slovech (např. "Starověk"), jinak "".
-- keyterms = 5–10 klíčových pojmů [["pojem","definice do 15 slov"]].
-- summary = 4–6 bodů shrnutí, každý jedna krátká věta.
-- tip = 1–2 věty, na co se zaměřit při opakování na test (konkrétně, s tučnými pojmy).
-- svg = jednoduché přehledné schéma, nákres nebo diagram k látce (pokud se látka dá znázornit, jinak ""). Pravidla: <svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg">, jen prvky rect, circle, ellipse, line, polyline, polygon, path, text, g; čáry stroke="currentColor" stroke-width 2–3; zvýrazněné prvky class="acc", světlé výplně class="tint", jinak fill="none"; popisky česky font-family="Arial" font-size 14–16 fill="currentColor"; text se nesmí překrývat ani vylézat z plochy; žádné skripty, obrázky ani odkazy. figure = popisek schématu.
-- 10 až 14 kartiček (otázka, krátká odpověď) a 8 až 12 testových otázek se 4 možnostmi, z nichž právě jedna je správná a špatné jsou věrohodné. V kartičkách a otázkách tučné písmo nepoužívej.
+${f.excl.trim()?`- Z fotek NEBER tohle: ${f.excl.trim()}\n`:''}Blok = [nadpis bez čísla, [odrážky], tabulka nebo null, doplňky nebo null].
+- Odrážky: tolik, kolik je v zápisech potřeba. Každá začíná tučným pojmem s dvojtečkou a pokračuje textem ze zápisů, např. "**Vznik:** kolem roku **3100 př. n. l.** v údolí řeky **Nil**…". Tučně (**…**) zvýrazni klíčové pojmy, jména, data a výsledky uvnitř vět.
+- Tabulka (pole řádků, první řádek je záhlaví, 2–4 sloupce) tam, kde je v zápisech tabulka nebo přehled; obsah přepiš celý.
+- Doplňky = objekt s nepovinnými klíči, jen co v zápisech opravdu je:
+  "formula": [["LaTeX vzorce bez \\( a \\)","krátký popis"]];
+  "example": {"zadani":"…","kroky":["…"],"vysledek":"…"} – řešený příklad ze zápisů;
+  "timeline": [["rok/období","událost"]] – všechny položky ze zápisů, chronologicky;
+  "callout": "jedna věta ze zápisů, kterou si žák musí zapamatovat".
 Nečitelná místa:
-- Nečitelné, rozmazané, useknuté nebo nejisté místo NIKDY nevynechávej ani lekci nezkracuj. Napiš nejpravděpodobnější znění podle kontextu (okolní text, látka, předmět) a označ ho [?odhad?], např. "Pyramidu dal postavit faraon [?Chufu?]." Označ jen to nejisté slovo nebo krátkou frázi, ne celou větu.
-- Do vzorců v LaTeXu, kartiček ani testových otázek značky [? ?] nedávej.
-- nejasnosti = seznam všech označených míst: [{"odhad":"…","kontext":"pár slov ze zápisů kolem místa","proc":"proč je to nejisté, např. rozmazané, škrtnuté, nečitelný rukopis"}], když žádná nejsou, tak [].
-Formát textu (dodrž přesně, výstup se zobrazuje přímo žákovi):
-- Používej jen **tučné** zvýraznění. Žádné jiné značky Markdownu (mřížky, jednoduché hvězdičky, podtržítka, zpětné apostrofy), žádné HTML.
-- Matematiku piš jen uvnitř \\( … \\) a každou otevřenou \\( vždy uzavři \\). Běžná slova do \\( … \\) nedávej. Nepoužívej $.
-- Do textů nepiš hranaté ani složené závorky, uvozovky z JSONu ani zbytky kódu.
-Vrať pouze JSON tohoto tvaru:
-{"title":"…","subtitle":"…","topic":"…","keyterms":[["pojem","definice"]],"sheet":[["nadpis",["**Pojem:** vysvětlení"],null,{"callout":"…"}],["nadpis",[],[["záhlaví 1","záhlaví 2"],["buňka","buňka"]],null]],"summary":["…"],"tip":"…","svg":"<svg …>…</svg>","figure":"…","cards":[["otázka","odpověď"]],"qs":[["otázka","správná","špatná1","špatná2","špatná3"]],"nejasnosti":[{"odhad":"…","kontext":"…","proc":"…"}]}
-${f.notes.trim()?`\nText zápisů:\n"""\n${f.notes.trim()}\n"""`:''}`;
- busy=true;$('#gen').disabled=true;genAC=new AbortController();{const c=$('#gcancel');if(c)c.style.display=""}status(`Čtu ${photos.length?photos.length+' '+pl(photos.length,'fotku','fotky','fotek')+(f.notes.trim()?' a text':''):'text'} a skládám lekci… obvykle to trvá do minuty.`,false);
+- Nečitelné, rozmazané, useknuté nebo nejisté místo NIKDY nevynechávej. Napiš nejpravděpodobnější znění podle kontextu a označ ho [?odhad?], např. "faraon [?Chufu?]". Označ jen nejisté slovo nebo krátkou frázi. Do vzorců v LaTeXu značky nedávej.
+- nejasnosti = [{"odhad":"…","kontext":"pár slov ze zápisů kolem místa","proc":"proč je to nejisté"}], když žádná nejsou, tak [].
+Formát textu:
+- Jen **tučné** zvýraznění, žádné jiné značky Markdownu ani HTML.
+- Matematiku piš jen uvnitř \\( … \\), každou \\( uzavři \\). V JSONu musí být každé zpětné lomítko zdvojené (\\\\( , \\\\frac). Nepoužívej $.
+- Do textů nepiš hranaté ani složené závorky ani zbytky kódu.`;
+ const NOTES=f.notes.trim()?`\nText zápisů:\n"""\n${f.notes.trim()}\n"""`:'';
+ const PH=photos.slice(),key=draftKey(f,PH);
+ let d=getDraft();if(!d||d.key!==key)d={key,at:Date.now(),plan:null,blocks:{},unsure:{},extras:null};
+ busy=true;$('#gen').disabled=true;genAC=new AbortController();{const c=$('#gcancel');if(c)c.style.display=""}
+ const sig=genAC.signal;let stage='plán';
+ const prog=pre=>({signal:sig,onProgress:(m,i,n)=>status(`${pre} Model ${mLabel(m)}${i>1?` (pokus ${i}/${n})`:''}…`,false),onText:({text})=>status(`${pre} přijato ${text.length.toLocaleString('cs-CZ')} znaků…`,false)});
+ const withImgs=(o,nums)=>{if(PH.length){const idx=(nums&&nums.length?nums:PH.map((_,i)=>i+1)).filter(n=>n>=1&&n<=PH.length);const use=idx.length?idx:PH.map((_,i)=>i+1);o.images=use.map(n=>PH[n-1].blob);o.photoNo=use}return o};
+ const ask=async(prompt,o,check)=>{let last;for(let k=0;k<2;k++){try{const j=await sample.json(prompt,o);if(check(j))return j;last={message:'AI vrátila neúplnou odpověď.'}}catch(e){if(e.code==='cancelled'||e.code==='no_key'||e.code==='bad_key')throw e;last=e}}throw last};
  try{
-  const what=photos.length?photos.length+' '+pl(photos.length,'fotku','fotky','fotek')+(f.notes.trim()?' a text':''):'text';
-  const opts={modelTier:'complex',signal:genAC.signal,onProgress:(m,i,n)=>status(`Čtu ${what} a skládám lekci… Model ${mLabel(m)} (pokus ${i}/${n}). Čekám na první odpověď.`,false),onText:({text})=>status(`AI píše lekci… přijato ${text.length.toLocaleString('cs-CZ')} znaků.`,false)};if(photos.length)opts.images=photos.map(p=>p.blob);
-  const raw=await sample.json(prompt,opts);
-  /* když se odpověď usekla a chybí kartičky, kvíz nebo shrnutí, dogenerovat je zvlášť z hotového zápisu */
-  const need=['keyterms','summary','tip','cards','qs'].filter(k=>!(Array.isArray(raw[k])?raw[k].length>(k==='qs'?1:0):raw[k]));
-  if(Array.isArray(raw.sheet)&&raw.sheet.length&&need.some(k=>k==='cards'||k==='qs')){
-   status('Zápis je hotový, AI teď dopisuje kartičky a otázky…',false);
-   const txt=(raw.sheet||[]).map(b=>Array.isArray(b)?[b[0],...(Array.isArray(b[1])?b[1]:[]),...(Array.isArray(b[2])?b[2].map(r=>Array.isArray(r)?r.join(' | '):''):[])].join('\n'):'').join('\n\n');
-   const p2=`Tady je hotový studijní zápis z předmětu ${s.n}. Vytvoř k němu doplňky. Čerpej jen z tohoto textu.
-Vrať pouze JSON: {"keyterms":[["pojem","definice do 15 slov"]],"summary":["4–6 krátkých vět"],"tip":"1–2 věty, na co se zaměřit při opakování","cards":[["otázka","krátká odpověď"]],"qs":[["otázka","správná","špatná1","špatná2","špatná3"]]}
-keyterms 5–10, cards 10–14, qs 8–12 (právě jedna správná, špatné věrohodné). V kartičkách a otázkách nepoužívej tučné písmo. Matematiku piš do \\( … \\).
+  /* 1) plán */
+  if(!d.plan){
+   const pp=`Jsi zkušený učitel. Prohlédni přiložené ${PH.length?`fotky školních zápisů (očíslované Fotka 1 až ${PH.length})`:''}${PH.length&&NOTES?' a ':''}${NOTES?'text zápisů':''} z předmětu ${s.n} a rozděl látku na oddíly podle nadpisů a tematických celků, v pořadí, jak jdou v zápisech. Zatím nic nepřepisuj.
+Každý oddíl ať odpovídá zhruba polovině až jedné stránce sešitu (raději víc menších oddílů než málo velkých). Pokrýt se musí úplně všechno.
+Vrať pouze JSON: {"title":"název lekce","subtitle":"jedna věta, co lekce shrnuje","topic":"nadřazené téma o 1–2 slovech, jinak \\"\\"","oddily":[{"nadpis":"…","obsah":"čím oddíl v zápisech začíná a končí (pár slov)","fotky":[čísla fotek, na kterých oddíl je]}]}${NOTES}`;
+   status('Čtu zápisy a dělím je na oddíly…',false);
+   const pl=await ask(pp,withImgs(prog('Plánuji oddíly…')),j=>Array.isArray(j.oddily)&&j.oddily.length);
+   d.plan={title:str0(f.title)||str0(pl.title),subtitle:str0(pl.subtitle),topic:str0(pl.topic),
+    oddily:pl.oddily.filter(o=>o&&typeof o==='object').slice(0,25).map(o=>({nadpis:str0(o.nadpis)||'Oddíl',obsah:str0(o.obsah),fotky:(Array.isArray(o.fotky)?o.fotky:[]).map(Number).filter(Number.isFinite)}))};
+   setDraft(d);
+  }
+  /* 2) oddíly */
+  const OD=d.plan.oddily,N=OD.length;
+  for(let k=0;k<N;k++){
+   if(d.blocks[k])continue;stage=`oddíl ${k+1}/${N}`;
+   const o=OD[k];
+   const sp=`Jsi zkušený učitel. Z přiložených zápisů (předmět ${s.n}, lekce „${d.plan.title}“) přepiš POUZE oddíl č. ${k+1} z ${N}: „${o.nadpis}“${o.obsah?` (v zápisech: ${o.obsah})`:''}.
+Ostatní oddíly zpracovávají jiná volání, nic z nich nepiš. Pro orientaci celé rozdělení: ${OD.map((x,i)=>`${i+1}. ${x.nadpis}`).join('; ')}.
+${RULES}
+Oddíl může mít jeden nebo několik bloků (podnadpisů). Vrať pouze JSON: {"bloky":[["nadpis",["**Pojem:** text"],null,null]],"nejasnosti":[]}${NOTES}`;
+   const j=await ask(sp,withImgs(prog(`Oddíl ${k+1}/${N}: ${o.nadpis} –`),o.fotky),j=>Array.isArray(j.bloky)&&j.bloky.some(b=>Array.isArray(b)&&b.length>=2));
+   d.blocks[k]=j.bloky.filter(b=>Array.isArray(b)&&b.length>=2);d.unsure[k]=Array.isArray(j.nejasnosti)?j.nejasnosti:[];setDraft(d);
+  }
+  const sheet=OD.flatMap((_,k)=>d.blocks[k]||[]);
+  /* 3) kartičky, kvíz, pojmy, shrnutí, schéma */
+  if(!d.extras){
+   stage='kartičky a kvíz';
+   const txt=sheet.map(b=>[b[0],...(Array.isArray(b[1])?b[1]:[]),...(Array.isArray(b[2])?b[2].map(r=>Array.isArray(r)?r.join(' | '):''):[])].join('\n')).join('\n\n');
+   const ep=`Tady je hotový studijní zápis z předmětu ${s.n} („${d.plan.title}“). Vytvoř k němu doplňky. Čerpej jen z tohoto textu.
+Vrať pouze JSON: {"keyterms":[["pojem","definice do 15 slov"]],"summary":["…"],"tip":"…","svg":"<svg …>…</svg>","figure":"popisek schématu","cards":[["otázka","krátká odpověď"]],"qs":[["otázka","správná","špatná1","špatná2","špatná3"]]}
+- keyterms 5–10; summary 4–6 krátkých vět; tip = 1–2 věty, na co se zaměřit při opakování na test (s **tučnými** pojmy).
+- cards 10–14; qs 8–12 (právě jedna správná, špatné věrohodné). V kartičkách a otázkách nepoužívej tučné písmo.
+- svg = jednoduché přehledné schéma k látce, nebo "" když se nedá znázornit. Pravidla: <svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg">, jen rect, circle, ellipse, line, polyline, polygon, path, text, g; čáry stroke="currentColor" stroke-width 2–3; zvýrazněné prvky class="acc", světlé výplně class="tint", jinak fill="none"; popisky česky font-family="Arial" font-size 14–16 fill="currentColor"; text se nesmí překrývat ani vylézat; žádné skripty, obrázky ani odkazy.
+- Matematiku piš do \\( … \\); v JSONu zdvoj zpětná lomítka.
 Zápis:
 """
-${txt.slice(0,60000)}
+${txt.slice(0,80000)}
 """`;
-   const ex=await sample.json(p2,{signal:genAC.signal,onProgress:opts.onProgress,onText:({text})=>status(`AI dopisuje kartičky a otázky… přijato ${text.length.toLocaleString('cs-CZ')} znaků.`,false)});
-   for(const k of need)if(ex[k])raw[k]=ex[k];
+   d.extras=await ask(ep,prog('Kartičky, kvíz a schéma –'),j=>Array.isArray(j.cards)&&j.cards.length&&Array.isArray(j.qs)&&j.qs.length>=2);setDraft(d);
   }
+  const raw={title:d.plan.title,subtitle:d.plan.subtitle,topic:d.plan.topic,sheet,...d.extras,nejasnosti:Object.values(d.unsure).flat()};
   const l=norm(raw,f);
   if(l&&l.svg)l.svg=await cleanSvg(l.svg);
-  if(!l)throw{message:'AI vrátila neúplnou lekci. Zkus to prosím znovu.'};
+  if(!l)throw{message:'Z odpovědí AI nešla složit úplná lekce. Zkus to prosím znovu, hotové části zůstaly uložené.'};
   status('Lekce je hotová. Zkontroluj prosím nejasná místa.',false);
   const ok=await reviewUnsure(l);
-  if(!ok){busy=false;genAC=null;const b=$('#gen');if(b)b.disabled=false;{const c=$('#gcancel');if(c)c.style.display="none"}status('Lekce nebyla uložena. Fotky i text zůstaly, můžeš to zkusit znovu.',true);return}
-  lessons.push(l);save();syncUp(l);
+  if(!ok){busy=false;genAC=null;const b=$('#gen');if(b)b.disabled=false;{const c=$('#gcancel');if(c)c.style.display="none"}status('Lekce nebyla uložena. Rozpracovaná verze zůstala, klepnutím na Vytvořit lekci ji dokončíš.',true);return}
+  lessons.push(l);save();syncUp(l);LS.set('vs_draft',null);
   photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];st.form={subj:f.subj,title:'',notes:'',excl:''};
   busy=false;genAC=null;go({view:'lesson',lid:l.id,subj:l.subject,tab:'prehled'});
  }catch(e){busy=false;genAC=null;const b=$('#gen');if(b)b.disabled=false;{const c=$('#gcancel');if(c)c.style.display="none"}
-  status(e?.code==='rate_limited'?'AI je teď vytížená, zkus to za chvíli.':e?.code==='not_granted'?'Bez povolení AI lekci vytvořit nejde.':(e?.message||'Něco se pokazilo, zkus to znovu.'),true)}
+  const done=d.plan?Object.keys(d.blocks).length:0,N=d.plan?d.plan.oddily.length:0;
+  const keep=d.plan?` Hotové části (${done}/${N} oddílů) jsou uložené. Klepni znovu na Vytvořit lekci a budu pokračovat od „${stage}“.`:'';
+  status((e?.code==='cancelled'?'Generování bylo zrušeno.':`Chyba při kroku „${stage}“: `+(e?.message||'Něco se pokazilo.'))+keep,true)}
 }
 /* úklid textu z AI: žádné syrové značky, neuzavřené závorky ani zbytky JSONu */
 function cleanAI(t){
@@ -922,8 +950,27 @@ async function gemini(msgs,opts={}){
  return {text};
 }
 /* JSON z AI: odstraní ```json, a když je odpověď useknutá, uzavře ji tak, aby se neztratilo nic z toho, co už AI napsala */
+/* AI často píše LaTeX s jedním zpětným lomítkem ("\(", "\frac"), což je neplatný JSON → zdvojit */
+function fixEsc(t){
+ let o='',ins=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(!ins){if(ch==='"')ins=true;o+=ch;continue}
+  if(ch==='"'){ins=false;o+=ch;continue}
+  if(ch==='\n'){o+='\\n';continue}if(ch==='\r')continue;if(ch==='\t'){o+=' ';continue}
+  if(ch!=='\\'){o+=ch;continue}
+  const n=t[i+1]??'',rest=t.slice(i+1,i+9);
+  let ok;
+  if(n==='"'||n==='\\'||n==='/')ok=true;
+  else if(n==='u')ok=/^u[0-9a-fA-F]{4}/.test(rest);
+  else if('bfrt'.includes(n))ok=!/^[a-zA-Z]{2}/.test(rest);       // \frac, \times, \beta, \rho …
+  else if(n==='n')ok=!/^n(eq|e\b|u\b|abla|ot|eg|ewline|i\b|parallel|leq|geq)/.test(rest);
+  else ok=false;                                                   // \( \) \[ \] \cdot \alpha …
+  if(ok){o+=ch+n;i++}else o+='\\\\';
+ }
+ return o;
+}
 function parseLoose(t){
- t=String(t||'').replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'');
+ t=fixEsc(String(t||'').replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'')).replace(/,(\s*[}\]])/g,'$1');
  try{return JSON.parse(t)}catch(e){}
  const a=t.indexOf('{');if(a<0)return null;t=t.slice(a);
  const b=t.lastIndexOf('}');if(b>0)try{return JSON.parse(t.slice(0,b+1))}catch(e){}
@@ -932,7 +979,7 @@ function parseLoose(t){
    if(ch==='"')ins=true;else if(ch==='{'||ch==='[')st.push(ch==='{'?'}':']');else if(ch==='}'||ch===']')st.pop()}
   return {ins,st}};
  let s=t;
- for(let k=0;k<400&&s.length>1;k++){
+ for(let k=0;k<3000&&s.length>1;k++){
   const {ins,st}=close(s);let x=s+(ins?'"':'');
   x=x.replace(/,\s*$/,'').replace(/,\s*"[^"]*"\s*:?\s*$/,'').replace(/:\s*$/,': null');
   try{return JSON.parse(x+st.reverse().join(''))}catch(e){}
@@ -943,12 +990,12 @@ function parseLoose(t){
 }
 async function geminiJson(prompt,opts={}){
  const parts=[{text:prompt}];
- for(const b of opts.images||[])parts.push({inline_data:{mime_type:b.type||'image/jpeg',data:await b64(b)}});
+ const imgs=opts.images||[];for(let i=0;i<imgs.length;i++){const b=imgs[i];if(opts.photoNo)parts.push({text:`Fotka ${opts.photoNo[i]}:`});parts.push({inline_data:{mime_type:b.type||'image/jpeg',data:await b64(b)}})}
  const meta={},go={signal:opts.signal,onProgress:opts.onProgress,stall:30000,hard:240000,meta};
  let t=await gTry({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:.3,thinkingConfig:{thinkingLevel:'low'}}},true,opts.onText,go);
  /* odpověď je useknutá (limit délky nebo přerušení) → nechat AI pokračovat přesně od místa useknutí */
- const whole=x=>{try{JSON.parse(String(x).replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,''));return true}catch(e){return false}};
- for(let k=0;k<3&&(meta.fin==='MAX_TOKENS'||!whole(t));k++){
+ const whole=x=>{try{JSON.parse(fixEsc(String(x).replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'')));return true}catch(e){return false}};
+ for(let k=0;k<3&&!whole(t);k++){
   const base=t;meta.fin='';
   try{t+=await gTry({contents:[{role:'user',parts},{role:'model',parts:[{text:base}]},{role:'user',parts:[{text:'Odpověď se usekla kvůli délce. Pokračuj PŘESNĚ od posledního znaku předchozí odpovědi (klidně uprostřed slova), nic neopakuj, nepiš žádný úvod ani ```.'}]}],generationConfig:{temperature:.3}},true,({text})=>opts.onText?.({text:base+text}),go)}
   catch(e){if(e.code==='cancelled')throw e;break}
@@ -979,7 +1026,8 @@ function vSettings(){
  <div class="box" style="margin-top:16px"><h2>Záloha lekcí</h2>
  <p class="hint">Lekce a pokrok jsou uložené jen v tomto prohlížeči. Občas si stáhni zálohu, ať o ně nepřijdeš, a stejně je přeneseš i do jiného zařízení.</p>
  <div class="ctr" style="justify-content:flex-start"><button class="btn sec" id="bexp">⬇️ Stáhnout zálohu</button><label class="btn sec" for="bimp" style="cursor:pointer">⬆️ Nahrát zálohu</label><input type="file" id="bimp" accept=".json,application/json" hidden></div>
- <div id="bstat"></div></div>`;
+ <div id="bstat"></div>
+ <p class="hint" style="margin-top:14px">Když AI vrátí chybu, můžeš stáhnout její poslední surovou odpověď a poslat ji k prozkoumání. <button class="btn sec" id="rawdl" style="margin-top:6px">⬇️ Poslední odpověď AI</button>${getDraft()?` <button class="btn sec" id="drdel" style="margin-top:6px">🗑 Zahodit rozpracovanou lekci</button>`:''}</p></div>`;
 }
 function bindSettings(){
  const st2=(id,t,err)=>{const e=$('#'+id);e.className='status'+(err?' err':'');e.textContent=t};
@@ -989,8 +1037,11 @@ function bindSettings(){
  $('#osave').onclick=()=>{LS.set('vs_okey',$('#okey').value.trim());st2('ostat','Uloženo ✓')};
  $('#otest').onclick=async()=>{LS.set('vs_okey',$('#okey').value.trim());if(!oKey())return st2('ostat','Nejdřív vlož klíč.',true);st2('ostat','Zkouším…');
   try{const t=await orCall(OR_MODELS[0][0],{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},{timeout:45000}).catch(e=>e.code==='or_bad_key'?Promise.reject(e):orCall(OR_MODELS[1][0],{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},{timeout:45000}));st2('ostat','Spojení funguje ✓ ('+t.trim().slice(0,40)+')')}catch(e){st2('ostat',e.message||'Nepodařilo se.',true)}};
+ $('#rawdl').onclick=()=>{const r=LS.get('vs_partial',null);if(!r)return st2('bstat','Zatím není uložená žádná odpověď AI.',true);
+  dl.save({filename:'posledni-odpoved-ai.txt',data:new Blob([`Čas: ${new Date(r.at).toLocaleString('cs-CZ')}\nModel: ${r.model}\nKonec: ${r.fin}\nZnaků: ${r.text.length}\n\n${r.text}`],{type:'text/plain'})})};
+ if($('#drdel'))$('#drdel').onclick=()=>{LS.set('vs_draft',null);$('#drdel').remove();st2('bstat','Rozpracovaná lekce zahozena.')};
  $('#bexp').onclick=()=>{const data={app:'studijni-sesit',v:1,date:new Date().toISOString(),ls:{}};
-  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('vs_')&&k!=='vs_gkey'&&k!=='vs_okey')data.ls[k]=localStorage.getItem(k)}}catch(e){}
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('vs_')&&!['vs_gkey','vs_okey','vs_partial','vs_gmodels'].includes(k))data.ls[k]=localStorage.getItem(k)}}catch(e){}
   const d=new Date(),n=`studijni-sesit-zaloha-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
   dl.save({filename:n,data:new Blob([JSON.stringify(data)],{type:'application/json'})});st2('bstat','Záloha stažena ✓')};
  $('#bimp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
