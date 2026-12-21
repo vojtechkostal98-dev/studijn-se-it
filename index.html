@@ -301,7 +301,7 @@ const findL=id=>all().find(l=>l.id===id);
 
 const H=window.claude?.hot;
 let st={view:'home',subj:null,lid:null,tab:'prehled',form:{subj:'fyz',title:'',notes:'',excl:''},chat:[],chatL:''};
-let quiz=null,test=null,card=null,photos=[],busy=false,dictOn=false;
+let quiz=null,test=null,card=null,photos=[],busy=false,dictOn=false,genAC=null;
 let db=null,uid=null,sample=null,dict=null,dl=null,pdfL=null;
 
 function save(){LS.set('vs_lessons',lessons)}
@@ -405,11 +405,11 @@ function vCreator(){
  <label class="f">Předmět</label><div class="chips" id="subjchips">${SUBJ.map(s=>`<button type="button" aria-pressed="${f.subj===s.id}" data-cs="${s.id}">${s.em} ${s.n}</button>`).join('')}</div>
  <label class="f" for="ftitle">Název lekce <span>(nepovinný, jinak ho vymyslí AI)</span></label><input type="text" id="ftitle" value="${esc(f.title)}" placeholder="např. Ohmův zákon">
  <label class="f">Fotky zápisů <span>(nejvýš 15)</span></label>
- <label class="drop" id="drop"><input type="file" id="ffiles" accept="image/*" multiple><span style="font-size:34px">📷</span><b>Vybrat nebo přetáhnout fotky</b><span class="hint" style="margin:0">Před odesláním se zmenší na 1600 px.</span></label>
+ <label class="drop" id="drop"><input type="file" id="ffiles" accept="image/*" multiple><span style="font-size:34px">📷</span><b>Vybrat nebo přetáhnout fotky</b><span class="hint" style="margin:0">Před odesláním se zmenší na 1280 px.</span></label>
  <div class="thumbs" id="thumbs"></div>
  <label class="f" for="fnotes">Text zápisů <span>(můžeš vložit místo fotek nebo k nim)</span></label><textarea id="fnotes" placeholder="Sem můžeš vložit nebo nadiktovat poznámky…">${esc(f.notes)}</textarea>
  <label class="f" for="fexcl">Co z fotek nebrat <span>(nepovinné)</span></label><input type="text" id="fexcl" value="${esc(f.excl)}" placeholder="např. domácí úkol dole na stránce, příklad 4">
- <div class="ctr" style="justify-content:flex-start;margin-top:22px"><button class="btn" id="gen">✨ Vytvořit lekci</button></div>
+ <div class="ctr" style="justify-content:flex-start;margin-top:22px"><button class="btn" id="gen">✨ Vytvořit lekci</button><button class="btn sec" id="gcancel" style="display:none">Zrušit</button></div>
  <div id="cstatus"></div></div>`;
 }
 function bindCreator(){
@@ -417,7 +417,7 @@ function bindCreator(){
  ['ftitle','fnotes','fexcl'].forEach((id,i)=>$('#'+id).addEventListener('input',e=>{f[['title','notes','excl'][i]]=e.target.value}));
  $('#ffiles').addEventListener('change',e=>addPhotos(e.target.files));
  const d=$('#drop');d.addEventListener('dragover',e=>{e.preventDefault()});d.addEventListener('drop',e=>{e.preventDefault();addPhotos(e.dataTransfer.files)});
- $('#gen').addEventListener('click',generate);
+ $('#gen').addEventListener('click',generate);$('#gcancel').addEventListener('click',()=>genAC?.abort());
  drawThumbs();
  if(!gKey())status('Pro AI tvůrce nejdřív vlož v Nastavení (⚙️) svůj bezplatný klíč Google Gemini.',false);
 }
@@ -429,8 +429,8 @@ async function addPhotos(fl){
  drawThumbs();$('#ffiles').value='';
 }
 function shrink(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();
- img.onload=()=>{const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
-  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.85)};
+ img.onload=()=>{const k=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.8)};
  img.onerror=()=>{URL.revokeObjectURL(url);rej()};img.src=url})}
 function status(t,err){const e=$('#cstatus');if(!e)return;e.className='status'+(err?' err':'');e.textContent=t}
 
@@ -464,17 +464,18 @@ Další části:
 Vrať pouze JSON tohoto tvaru:
 {"title":"…","subtitle":"…","topic":"…","keyterms":[["pojem","definice"]],"sheet":[["nadpis",["**Pojem:** vysvětlení"],null,{"callout":"…"}],["nadpis",[],[["záhlaví 1","záhlaví 2"],["buňka","buňka"]],null]],"summary":["…"],"tip":"…","svg":"<svg …>…</svg>","figure":"…","cards":[["otázka","odpověď"]],"qs":[["otázka","správná","špatná1","špatná2","špatná3"]]}
 ${f.notes.trim()?`\nText zápisů:\n"""\n${f.notes.trim()}\n"""`:''}`;
- busy=true;$('#gen').disabled=true;status(`Čtu ${photos.length?photos.length+' '+pl(photos.length,'fotku','fotky','fotek')+(f.notes.trim()?' a text':''):'text'} a skládám lekci… obvykle to trvá do minuty.`,false);
+ busy=true;$('#gen').disabled=true;genAC=new AbortController();{const c=$('#gcancel');if(c)c.style.display=""}status(`Čtu ${photos.length?photos.length+' '+pl(photos.length,'fotku','fotky','fotek')+(f.notes.trim()?' a text':''):'text'} a skládám lekci… obvykle to trvá do minuty.`,false);
  try{
-  const opts={modelTier:'complex'};if(photos.length)opts.images=photos.map(p=>p.blob);
+  const what=photos.length?photos.length+' '+pl(photos.length,'fotku','fotky','fotek')+(f.notes.trim()?' a text':''):'text';
+  const opts={modelTier:'complex',signal:genAC.signal,onProgress:(m,i,n)=>status(`Čtu ${what} a skládám lekci… Model ${mLabel(m)} (pokus ${i}/${n}). Nejdéle 90 s.`,false)};if(photos.length)opts.images=photos.map(p=>p.blob);
   const raw=await sample.json(prompt,opts);
   const l=norm(raw,f);
   if(l&&l.svg)l.svg=await cleanSvg(l.svg);
   if(!l)throw{message:'AI vrátila neúplnou lekci. Zkus to prosím znovu.'};
   lessons.push(l);save();syncUp(l);
   photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];st.form={subj:f.subj,title:'',notes:'',excl:''};
-  busy=false;go({view:'lesson',lid:l.id,subj:l.subject,tab:'prehled'});
- }catch(e){busy=false;const b=$('#gen');if(b)b.disabled=false;
+  busy=false;genAC=null;go({view:'lesson',lid:l.id,subj:l.subject,tab:'prehled'});
+ }catch(e){busy=false;genAC=null;const b=$('#gen');if(b)b.disabled=false;{const c=$('#gcancel');if(c)c.style.display="none"}
   status(e?.code==='rate_limited'?'AI je teď vytížená, zkus to za chvíli.':e?.code==='not_granted'?'Bez povolení AI lekci vytvořit nejde.':(e?.message||'Něco se pokazilo, zkus to znovu.'),true)}
 }
 function norm(r,f){
@@ -704,41 +705,61 @@ const MODELS=[['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite (doporučeno, bezp
 const gKey=()=>LS.get('vs_gkey','');
 const gModel=()=>LS.get('vs_gmodel2',MODELS[0][0]);
 const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
-async function gCall(model,body,stream,onText){
+const mLabel=m=>(MODELS.find(x=>x[0]===m)||[m,m])[1].replace(/\s*\(.*\)$/,'');
+async function gCall(model,body,stream,onText,o={}){
  const key=gKey();if(!key)throw{code:'no_key',message:'Chybí klíč Google Gemini. Vlož ho v Nastavení (⚙️).'};
+ if(o.signal?.aborted)throw{code:'cancelled',message:'Generování bylo zrušeno.'};
  const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${stream?'streamGenerateContent?alt=sse':'generateContent'}`;
- let r;for(let at=0;;at++){
-  try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})}catch(e){throw{code:'net',message:'Nepodařilo se spojit s Google AI. Jsi připojená k internetu?'}}
-  if(![500,502,503,504].includes(r.status))break;
-  if(at>=2)throw{code:'overloaded',message:'AI je teď přetížená (chyba '+r.status+'). Zkus to prosím za chvíli znovu.'};
-  await new Promise(ok=>setTimeout(ok,[3000,7000][at]));
- }
- if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}
-  if(r.status===429)throw{code:'rate_limited',message:'Bezplatný limit Gemini je teď vyčerpaný. Zkus to za minutu, případně zítra.'};
-  if(r.status===400&&/API key/i.test(m)||r.status===401||r.status===403)throw{code:'bad_key',message:'Google klíč nepřijal. Zkontroluj ho v Nastavení (⚙️).'};
-  if(r.status===404)throw{code:'no_model',message:'Model '+model+' teď není dostupný.'};
-  throw{code:'http',message:'Google AI vrátila chybu '+r.status+(m?': '+m.slice(0,160):'')}}
- const take=j=>(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
- if(!stream){const j=await r.json();const t=take(j);if(!t)throw{code:'empty',message:'AI nevrátila žádnou odpověď (možná ji zablokoval filtr). Zkus to jinak formulovat.'};return t}
- const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='';
- for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
-  while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;try{text+=take(JSON.parse(line.slice(5)));onText?.({text})}catch(e){}}}
- return text;
+ const ac=new AbortController(),onAbort=()=>ac.abort();o.signal?.addEventListener('abort',onAbort);
+ let timedOut=false;const tm=setTimeout(()=>{timedOut=true;ac.abort()},o.timeout||60000);
+ const fail=e=>{if(o.signal?.aborted)return{code:'cancelled',message:'Generování bylo zrušeno.'};if(timedOut)return{code:'timeout',message:'AI neodpověděla včas.'};return e};
+ try{
+  let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body),signal:ac.signal})}catch(e){throw fail({code:'net',message:'Nepodařilo se spojit s Google AI. Jsi připojená k internetu?'})}
+  if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}
+   if(r.status===429)throw{code:'rate_limited',message:'Bezplatný limit Gemini je teď vyčerpaný. Zkus to za minutu, případně zítra.'};
+   if(r.status===400&&/API key/i.test(m)||r.status===401||r.status===403)throw{code:'bad_key',message:'Google klíč nepřijal. Zkontroluj ho v Nastavení (⚙️).'};
+   if(r.status===404)throw{code:'no_model',message:'Model '+model+' teď není dostupný.'};
+   if(r.status>=500)throw{code:'overloaded',message:'AI je teď přetížená (chyba '+r.status+').'};
+   throw{code:'http',message:'Google AI vrátila chybu '+r.status+(m?': '+m.slice(0,160):'')}}
+  const take=j=>(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+  if(!stream){let j;try{j=await r.json()}catch(e){throw fail({code:'net',message:'Odpověď AI se nepodařilo načíst.'})}const t=take(j);if(!t)throw{code:'empty',message:'AI nevrátila žádnou odpověď (možná ji zablokoval filtr). Zkus to jinak formulovat.'};return t}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='';
+  try{for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;try{text+=take(JSON.parse(line.slice(5)));onText?.({text})}catch(e){}}}}
+  catch(e){throw fail({code:'net',message:'Spojení s AI se přerušilo.'})}
+  return text;
+ }finally{clearTimeout(tm);o.signal?.removeEventListener('abort',onAbort)}
 }
-async function gTry(body,stream,onText){
- const order=[gModel(),...MODELS.map(m=>m[0]).filter(m=>m!==gModel())];let last;
- for(const m of order){try{return await gCall(m,body,stream,onText)}catch(e){if(!last||(e.code!=='rate_limited'&&!['overloaded','rate_limited'].includes(last.code)))last=e;if(['no_key','bad_key','net'].includes(e.code))throw e}}
- throw last;
+/* Pořadí: zvolený model, pak záložní. Při přetížení / vypršení se nečeká na stejný model,
+   jde se hned na další; pokud zbývá čas, zkusí se zvolený model ještě jednou na konci. */
+async function gTry(body,stream,onText,o={}){
+ const t0=Date.now(),total=o.total||90000,per=o.perTry||55000;
+ const first=gModel(),order=[first,...MODELS.map(m=>m[0]).filter(m=>m!==first),first];
+ let last,best;const rank={overloaded:5,timeout:4,rate_limited:3,empty:2,http:1};
+ for(let i=0;i<order.length;i++){
+  const m=order[i],left=total-(Date.now()-t0);
+  if(left<8000)break;
+  if(i===order.length-1&&!(best&&['overloaded','timeout','rate_limited'].includes(best.code)))break;
+  if(i===order.length-1){o.onProgress?.(m,i+1,order.length,true);await new Promise(ok=>setTimeout(ok,4000));if(o.signal?.aborted)throw{code:'cancelled',message:'Generování bylo zrušeno.'}}
+  o.onProgress?.(m,i+1,order.length);
+  try{return await gCall(m,body,stream,onText,{signal:o.signal,timeout:Math.min(per,left)})}
+  catch(e){last=e;if(['no_key','bad_key','net','cancelled'].includes(e.code))throw e;
+   if(!best||(rank[e.code]||0)>(rank[best.code]||0))best=e}
+ }
+ const e=best||last||{};
+ if(e.code==='overloaded')throw{code:'overloaded',message:'AI je teď přetížená (Google hlásí chybu 503). Zkus to prosím za pár minut znovu.'};
+ if(e.code==='timeout')throw{code:'timeout',message:'AI neodpověděla do 90 sekund. Zkus to znovu, případně s méně fotkami.'};
+ throw e;
 }
 async function gemini(msgs,opts={}){
  const contents=(typeof msgs==='string'?[{role:'user',content:msgs}]:msgs).map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
- const text=await gTry({contents,generationConfig:{temperature:.6}},!!opts.onText,opts.onText);
+ const text=await gTry({contents,generationConfig:{temperature:.6}},!!opts.onText,opts.onText,{signal:opts.signal,onProgress:opts.onProgress});
  return {text};
 }
 async function geminiJson(prompt,opts={}){
  const parts=[{text:prompt}];
  for(const b of opts.images||[])parts.push({inline_data:{mime_type:b.type||'image/jpeg',data:await b64(b)}});
- const t=await gTry({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:.3}},false);
+ const t=await gTry({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:.3}},false,null,{signal:opts.signal,onProgress:opts.onProgress});
  try{return JSON.parse(t)}catch(e){const m=t.match(/\{[\s\S]*\}/);if(m)try{return JSON.parse(m[0])}catch(e){}throw{message:'AI vrátila nečitelnou odpověď. Zkus to prosím znovu.'}}
 }
 
