@@ -287,7 +287,7 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const APP_VER='2026-12-21.8';
+const APP_VER='2026-12-21.9';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich0=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
@@ -363,6 +363,7 @@ function vFolder(){
  ${ls.filter(l=>!l.demo).length?'':`<div class="empty" style="margin-top:14px"><div style="font-size:44px">📸</div><h3>Nahraj svoje zápisy</h3><p>Vyfoť sešit nebo vlož text a AI z toho udělá přehled, kartičky, kvíz i test.</p><button class="btn" data-go="creator" data-presubj="${s.id}">🧠 Vytvořit lekci</button></div>`}`;
 }
 
+const testN=l=>Math.min(l.qs.length,Math.max(15,Math.min(30,Math.round(l.qs.length/2))));
 function vLesson(){
  const l=findL(st.lid);if(!l)return vHome();
  const s=S(l.subject),T=[['prehled','Přehled'],['karticky','Kartičky'],['kviz','Kvíz'],['test','Test']];
@@ -379,6 +380,7 @@ function vLesson(){
  <div class="tabs" role="tablist">${T.map(([k,n])=>`<button role="tab" aria-selected="${st.tab===k}" data-tab="${k}">${n}</button>`).join('')}</div>
  ${body}
  ${st.tab==='prehled'?`<button class="btn askai" data-pdf="${esc(l.id)}">📄 Zápis do PDF (A4)</button>`:''}
+ ${lessons.includes(l)?`<div class="ctr" style="justify-content:flex-start;gap:10px;margin-top:10px"><button class="btn sec" data-edai="${esc(l.id)}">✏️ Upravit s AI</button>${l.hist?.length?`<button class="btn sec" data-undo="${esc(l.id)}">↩︎ Vrátit zpět</button>`:''}<button class="btn sec" data-moreq="${esc(l.id)}">➕ Doplnit otázky</button></div><div id="lstat"></div>`:''}
  <button class="btn sec askai" data-askai="${esc(l.id)}">💬 Poradit se s AI o téhle lekci</button>`;
 }
 
@@ -412,7 +414,7 @@ function vQuiz(l){
 const grade=p=>p>=90?1:p>=75?2:p>=50?3:p>=30?4:5;
 function vTest(l){
  const best=LS.get('vs_best_'+l.id,null);
- if(!test)return `<div class="box res"><div style="font-size:52px">📝</div><h2>Test</h2><p>${Math.min(15,l.qs.length)} náhodných otázek. Správné odpovědi uvidíš až na konci.<br>Známka: 90 % → 1, 75 % → 2, 50 % → 3, 30 % → 4.</p>${best!=null?`<p><b>Tvůj nejlepší výsledek: ${best} % (známka ${grade(best)})</b></p>`:''}<button class="btn" data-test="start">Spustit test</button></div>`;
+ if(!test)return `<div class="box res"><div style="font-size:52px">📝</div><h2>Test</h2><p>${testN(l)} náhodných otázek. Správné odpovědi uvidíš až na konci.<br>Známka: 90 % → 1, 75 % → 2, 50 % → 3, 30 % → 4.</p>${best!=null?`<p><b>Tvůj nejlepší výsledek: ${best} % (známka ${grade(best)})</b></p>`:''}<button class="btn" data-test="start">Spustit test</button></div>`;
  const n=test.items.length;
  if(test.done){const ok=test.items.filter((it,i)=>it.opts[test.ans[i]]===it.ok).length,p=Math.round(ok/n*100);
   return `<div class="box res"><p>Výsledek testu</p><div class="big">${p} %</div><div class="grade">${grade(p)}</div><p>${ok} z ${n} správně${test.newBest?' · 🏆 nový nejlepší výsledek!':''}</p>
@@ -484,6 +486,98 @@ function reviewUnsure(l){
    markWalk(l,s=>s.replace(/⟦(\d+)\|([^⟦⟧]*)⟧/g,(m,i,t)=>{const v=val[i];return v==null||v===t?'⟦'+t+'⟧':v}));
    delete l.unsure;d.innerHTML='';res(true)};
  });
+}
+const sheetText=sh=>sh.map(b=>[unmark(b[0]),...(Array.isArray(b[1])?b[1].map(unmark):[]),...(Array.isArray(b[2])?b[2].map(r=>Array.isArray(r)?r.map(unmark).join(' | '):''):[]),...(b[3]?.formula||[]).map(f=>'vzorec: '+f[0]),...(b[3]?.chem||[]).map(c=>'látka: '+c.nazev+' '+c.sum)].join('\n')).join('\n\n');
+/* kartičky a testové otázky k části zápisu; existující otázky se neopakují */
+async function genQA(s,title,part,nC,nQ,existing,o){
+ const qp=`Tady je část studijního zápisu z předmětu ${s.n} („${title}“). Vytvoř k ní ${nC} kartiček a ${nQ} testových otázek. Čerpej jen z tohoto textu, pokryj rovnoměrně všechny jeho části (pojmy, vzorce, data, souvislosti, výpočty).
+Vrať pouze JSON: {"cards":[["otázka","krátká odpověď"]],"qs":[["otázka","správná","špatná1","špatná2","špatná3"]]}
+- U testových otázek právě jedna správná odpověď, špatné věrohodné a navzájem různé. V kartičkách a otázkách nepoužívej tučné písmo ani značky [? ?].
+- Matematiku a chemické vzorce piš do \\( … \\) (chemie \\(\\ce{…}\\)); v JSONu zdvoj zpětná lomítka.${existing.length?`
+- Tyhle otázky už existují, NEOPAKUJ je ani jejich obměny: ${existing.slice(0,120).join(' | ')}`:''}
+Zápis:
+"""
+${sheetText(part).slice(0,40000)}
+"""`;
+ let last;for(let k=0;k<2;k++){try{const j=await sample.json(qp,o);if(Array.isArray(j.cards)||Array.isArray(j.qs))return {cards:Array.isArray(j.cards)?j.cards:[],qs:Array.isArray(j.qs)?j.qs:[]}}catch(e){if(e.code==='cancelled')throw e;last=e}}
+ throw last||{message:'AI nevrátila otázky.'};
+}
+/* ---------- úpravy hotové lekce s AI, historie verzí, doplnění otázek ---------- */
+const toAItext=x=>JSON.stringify(x).replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'[?$1?]');
+function snapLesson(l){const c={...l};delete c.hist;return JSON.stringify(c)}
+function refreshLesson(l){save();syncUp(l);if(document.querySelector('.pdfdlg'))pdfPreview(l);else render()}
+function undoLesson(l){if(!l||!l.hist?.length)return;const prev=JSON.parse(l.hist.pop()),h=l.hist;for(const k of Object.keys(l))delete l[k];Object.assign(l,prev,{hist:h});refreshLesson(l);const e=$('#edlog');if(e)e.insertAdjacentHTML('beforeend','<p class="hint">↩︎ Vráceno o krok zpět.</p>')}
+function editAI(l){
+ if(!l)return;if(!anyKey()){alertBox('Pro úpravy s AI nejdřív vlož v Nastavení (⚙️) klíč Google Gemini.');return}
+ let w=$('#edai');if(w)w.remove();
+ w=document.createElement('div');w.id='edai';w.className='dlg';w.style.zIndex=40;w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
+ w.innerHTML=`<div class="box rvw"><h2>✏️ Upravit lekci s AI</h2>
+  <p>Napiš, co chceš změnit, třeba „do oddílu 2 přidej, že…“, „oprav vzorec v oddílu 3 na…“, „přejmenuj nadpis 1 na…“ nebo „přidej otázku na…“. Po úpravě se hned překreslí přehled i PDF.</p>
+  <div id="edlog"></div>
+  <textarea id="edtxt" rows="4" style="width:100%" placeholder="Co mám změnit?"></textarea>
+  <div class="ctr" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn sec" id="edundo" ${l.hist?.length?'':'disabled'}>↩︎ Vrátit zpět</button><button class="btn sec" id="edclose">Zavřít</button><button class="btn" id="edgo">Provést</button></div>
+  <div id="edstat"></div></div>`;
+ document.body.appendChild(w);$('#edtxt').focus();
+ const st3=(t,err)=>{const e=$('#edstat');e.className='status'+(err?' err':'');e.textContent=t};
+ $('#edclose').onclick=()=>w.remove();
+ $('#edundo').onclick=()=>{undoLesson(l);$('#edundo').disabled=!l.hist?.length};
+ $('#edgo').onclick=async()=>{
+  const req=$('#edtxt').value.trim();if(!req||busy)return;busy=true;$('#edgo').disabled=true;
+  const s=S(l.subject);
+  const view={title:l.title,subtitle:l.subtitle,bloky:l.sheet.map((b,i)=>({cislo:i+1,blok:b})),keyterms:l.keyterms,summary:l.summary,tip:l.tip,cards:l.cards,qs:l.qs};
+  const ep=`Jsi pečlivý editor studijních materiálů (předmět ${s.n}). Tady je hotová lekce jako JSON. Žák chce tuto úpravu:
+«${req}»
+Proveď přesně jen tuhle úpravu, nic jiného neměň, nic nezkracuj a nepřidávej obsah, o který žák nežádá.
+Formát musí zůstat stejný: blok = [nadpis, [odrážky začínající **Pojem:**], tabulka nebo null, doplňky nebo null]; doplňky mohou mít formula, example, timeline, callout a chem [{"nazev","sumarni","smiles"}] (u chemických látek vždy sumární vzorec a přesný SMILES). Matematiku piš do \\\\( … \\\\), chemii \\\\(\\\\ce{…}\\\\); v JSONu zdvoj zpětná lomítka. Jen **tučné** zvýraznění. Nejistá místa jsou označená [?…?], ponech je, pokud se jich úprava netýká.
+Vrať pouze JSON: {"popis":"jedna věta, co jsi změnil","zmeny":[…]} kde každá změna je jedna z:
+{"typ":"blok","cislo":N,"blok":[…celý nový blok…]} – nahradí blok č. N;
+{"typ":"novy_blok","za":N,"blok":[…]} – vloží nový blok za blok č. N (0 = na začátek);
+{"typ":"smazat_blok","cislo":N};
+{"typ":"pole","klic":"title|subtitle|tip|summary|keyterms|cards|qs","hodnota":…celá nová hodnota…}.
+Lekce:
+${toAItext(view)}`;
+  try{
+   const j=await sample.json(ep,{onProgress:(m,i,n)=>st3(`Upravuji… Model ${mLabel(m)}${i>1?` (pokus ${i}/${n})`:''}`),onText:({text})=>st3(`Upravuji… přijato ${text.length.toLocaleString('cs-CZ')} znaků`)});
+   const Z=Array.isArray(j.zmeny)?j.zmeny.filter(z=>z&&typeof z==='object'):[];
+   if(!Z.length)throw{message:'AI nenavrhla žádnou změnu. Zkus to napsat konkrétněji.'};
+   const c=JSON.parse(JSON.stringify(l));delete c.hist;
+   const sh=c.sheet.map(b=>b);
+   const isB=b=>Array.isArray(b)&&b.length>=2;
+   for(const z of Z)if(z.typ==='blok'&&isB(z.blok)&&sh[z.cislo-1])sh[z.cislo-1]=z.blok;
+   for(const z of Z.filter(z=>z.typ==='smazat_blok').sort((a,b)=>b.cislo-a.cislo))if(sh[z.cislo-1])sh[z.cislo-1]=null;
+   const ins=Z.filter(z=>z.typ==='novy_blok'&&isB(z.blok)).sort((a,b)=>b.za-a.za);
+   for(const z of ins)sh.splice(Math.max(0,Math.min(sh.length,+z.za||0)),0,z.blok);
+   c.sheet=sh.filter(Boolean);
+   for(const z of Z)if(z.typ==='pole'&&['title','subtitle','tip','summary','keyterms','cards','qs'].includes(z.klic)&&z.hodnota!=null)c[z.klic]=z.hodnota;
+   const nl=norm({...c,sheet:c.sheet.map(b=>b.map(x=>typeof x==='string'?x.replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'[?$1?]'):x))},{subj:l.subject,title:''});
+   if(!nl)throw{message:'Úprava by lekci poškodila, proto jsem ji neuložil. Zkus to napsat jinak.'};
+   (l.hist=l.hist||[]).push(snapLesson(l));if(l.hist.length>8)l.hist.shift();
+   const keep={id:l.id,created:l.created,ai:l.ai,subject:l.subject,svg:l.svg,figure:l.figure,hist:l.hist};
+   for(const k of Object.keys(l))delete l[k];Object.assign(l,nl,keep);delete l.unsure;
+   $('#edlog').insertAdjacentHTML('beforeend',`<p><b>Ty:</b> ${esc(req)}<br><b>AI:</b> ${esc(str0(j.popis)||'Hotovo.')}</p>`);
+   $('#edtxt').value='';st3('Uloženo ✓ Přehled i PDF jsou aktualizované.');$('#edundo').disabled=false;
+   refreshLesson(l);
+  }catch(e){st3(e?.message||'Úprava se nepovedla.',true)}
+  busy=false;$('#edgo').disabled=false;
+ };
+}
+async function moreQ(l,btn){
+ if(!l||busy)return;if(!anyKey())return alertBox('Pro doplnění otázek nejdřív vlož v Nastavení (⚙️) klíč Google Gemini.');
+ const stl=t=>{const e=$('#lstat');if(e){e.className='status';e.textContent=t}};
+ busy=true;if(btn)btn.disabled=true;
+ const s=S(l.subject),B=Math.ceil(l.sheet.length/3);let addC=0,addQ=0;
+ const seen=new Set([...l.qs.map(q=>plain(q[0]).toLowerCase()),...l.cards.map(c=>plain(c[0]).toLowerCase())]);
+ try{
+  for(let bi=0;bi<B;bi++){
+   const part=l.sheet.slice(bi*3,bi*3+3),n=Math.max(4,3*part.length);
+   const x=await genQA(s,l.title,part,n,n,[...seen].slice(0,150),{onProgress:()=>stl(`Doplňuji otázky ${bi+1}/${B}…`),onText:({text})=>stl(`Doplňuji otázky ${bi+1}/${B}… přijato ${text.length.toLocaleString('cs-CZ')} znaků`)});
+   for(const c of x.cards)if(Array.isArray(c)&&c[0]&&c[1]){const q=plain(str0(c[0]));if(!seen.has(q.toLowerCase())){seen.add(q.toLowerCase());l.cards.push([q,plain(str0(c[1]))]);addC++}}
+   for(const q of x.qs)if(Array.isArray(q)&&q.length>=5){const v=q.slice(0,5).map(a=>plain(str0(a)));if(v.every(Boolean)&&new Set(v.slice(1)).size===4&&!seen.has(v[0].toLowerCase())){seen.add(v[0].toLowerCase());l.qs.push(v);addQ++}}
+   save();
+  }
+  syncUp(l);busy=false;render();
+  stl(`Přidáno ${addC} kartiček a ${addQ} otázek. Lekce má teď ${l.cards.length} kartiček a ${l.qs.length} otázek.`);
+ }catch(e){busy=false;save();render();const el=$('#lstat');if(el){el.className='status err';el.textContent=(e?.message||'Nepodařilo se.')+(addC+addQ?` Stihlo se přidat ${addC} kartiček a ${addQ} otázek.`:'')}}
 }
 /* ---------- AI tvůrce: generování po částech (plán → oddíly → kartičky a kvíz) ----------
    Každé volání je krátké, takže odpověď nenarazí na limit délky ani časový limit.
@@ -578,18 +672,26 @@ ${JSON.stringify({bloky:d.blocks[k]})}${NOTES}`;
    stage='kartičky a kvíz';
    const txt=sheet.map(b=>[b[0],...(Array.isArray(b[1])?b[1]:[]),...(Array.isArray(b[2])?b[2].map(r=>Array.isArray(r)?r.join(' | '):''):[])].join('\n')).join('\n\n');
    const ep=`Tady je hotový studijní zápis z předmětu ${s.n} („${d.plan.title}“). Vytvoř k němu doplňky. Čerpej jen z tohoto textu.
-Vrať pouze JSON: {"keyterms":[["pojem","definice do 15 slov"]],"summary":["…"],"tip":"…","svg":"<svg …>…</svg>","figure":"popisek schématu","cards":[["otázka","krátká odpověď"]],"qs":[["otázka","správná","špatná1","špatná2","špatná3"]]}
-- keyterms 5–10; summary 4–6 krátkých vět; tip = 1–2 věty, na co se zaměřit při opakování na test (s **tučnými** pojmy).
-- cards 10–14; qs 8–12 (právě jedna správná, špatné věrohodné). V kartičkách a otázkách nepoužívej tučné písmo.
+Vrať pouze JSON: {"keyterms":[["pojem","definice do 15 slov"]],"summary":["…"],"tip":"…","svg":"<svg …>…</svg>","figure":"popisek schématu"}
+- keyterms 5–12; summary 4–8 krátkých vět; tip = 1–2 věty, na co se zaměřit při opakování na test (s **tučnými** pojmy).
 - svg = jednoduché přehledné schéma k látce, nebo "" když se nedá znázornit. Pravidla: <svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg">, jen rect, circle, ellipse, line, polyline, polygon, path, text, g; čáry stroke="currentColor" stroke-width 2–3; zvýrazněné prvky class="acc", světlé výplně class="tint", jinak fill="none"; popisky česky font-family="Arial" font-size 14–16 fill="currentColor"; text se nesmí překrývat ani vylézat; žádné skripty, obrázky ani odkazy.
 - Matematiku piš do \\( … \\); v JSONu zdvoj zpětná lomítka.
 Zápis:
 """
 ${txt.slice(0,80000)}
 """`;
-   d.extras=await ask(ep,prog('Kartičky, kvíz a schéma –'),j=>Array.isArray(j.cards)&&j.cards.length&&Array.isArray(j.qs)&&j.qs.length>=2);setDraft(d);
+   d.extras=await ask(ep,prog('Pojmy, shrnutí a schéma –'),j=>j&&typeof j==='object'&&(Array.isArray(j.keyterms)||Array.isArray(j.summary)));setDraft(d);
   }
-  const raw={title:d.plan.title,subtitle:d.plan.subtitle,topic:d.plan.topic,sheet,...d.extras,nejasnosti:Object.values(d.unsure).flat()};
+  /* 4) kartičky a otázky po dávkách: zhruba 3 na oddíl, dávka = 3 oddíly */
+  d.qa=d.qa||{};const B=Math.ceil(N/3);
+  for(let bi=0;bi<B;bi++){
+   if(d.qa[bi])continue;stage=`kartičky a otázky ${bi+1}/${B}`;
+   const ks=[bi*3,Math.min(N,bi*3+3)],part=OD.slice(...ks).flatMap((_,i)=>d.blocks[ks[0]+i]||[]);
+   const n=Math.max(4,3*(ks[1]-ks[0]));
+   d.qa[bi]=await genQA(s,d.plan.title,part,n,n,[],prog(`Kartičky a otázky ${bi+1}/${B} –`));setDraft(d);
+  }
+  const allQA=Object.values(d.qa);
+  const raw={title:d.plan.title,subtitle:d.plan.subtitle,topic:d.plan.topic,sheet,...d.extras,cards:allQA.flatMap(x=>x.cards||[]),qs:allQA.flatMap(x=>x.qs||[]),nejasnosti:Object.values(d.unsure).flat()};
   const l=norm(raw,f);
   if(l&&l.svg)l.svg=await cleanSvg(l.svg);
   if(!l)throw{message:'Z odpovědí AI nešla složit úplná lekce. Zkus to prosím znovu, hotové části zůstaly uložené.'};
@@ -670,6 +772,7 @@ async function delLesson(id){
  try{localStorage.removeItem('vs_known_'+id);localStorage.removeItem('vs_best_'+id)}catch(e){}
  if(db&&uid){try{await db.doc(col()+'/'+id).delete()}catch(e){}}
 }
+function alertBox(text){const w=document.createElement('div');w.className='dlg';w.style.zIndex=45;w.innerHTML=`<div class="box"><p></p><div class="ctr" style="justify-content:flex-end"><button class="btn">OK</button></div></div>`;w.querySelector('p').textContent=text;w.querySelector('button').onclick=()=>w.remove();document.body.appendChild(w)}
 function confirmDlg(text,yes){
  const d=$('#dlg');d.innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><div class="box"><h2>Smazat lekci?</h2><p></p><div class="ctr" style="justify-content:flex-end"><button class="btn sec" id="dno">Nechat</button><button class="btn bad" id="dyes">Smazat</button></div></div></div>`;
  d.querySelector('p').textContent=text;const close=()=>d.innerHTML='';
@@ -784,7 +887,7 @@ function a4Page(l,n){const s=S(l.subject);
 async function pdfPreview(l){
  if(!l)return;pdfL=l;
  const d=$('#dlg');
- d.innerHTML=`<div class="pdfdlg" role="dialog" aria-modal="true" aria-label="Náhled zápisu A4"><div class="pdfbar"><span>Náhled zápisu A4</span><button class="btn sec" data-pdfx="close">Zavřít</button><button class="btn" data-pdfx="save">⬇️ Stáhnout PDF</button></div><div class="pdfscroll" id="pdfs"><p style="color:#fff">Skládám stránky…</p></div></div>`;
+ d.innerHTML=`<div class="pdfdlg" role="dialog" aria-modal="true" aria-label="Náhled zápisu A4"><div class="pdfbar"><span>Náhled zápisu A4</span>${lessons.includes(l)?`<button class="btn sec" data-edai="${esc(l.id)}">✏️ Upravit s AI</button>`:''}<button class="btn sec" data-pdfx="close">Zavřít</button><button class="btn" data-pdfx="save">⬇️ Stáhnout PDF</button></div><div class="pdfscroll" id="pdfs"><p style="color:#fff">Skládám stránky…</p></div></div>`;
  const box=$('#pdfs');
  const stage=document.createElement('div');stage.style.cssText='position:fixed;left:-10000px;top:0';document.body.appendChild(stage);
  if(document.fonts?.ready)await document.fonts.ready;
@@ -851,6 +954,9 @@ document.addEventListener('click',e=>{
  if(d.tab){st.tab=d.tab;quiz=test=card=null;return render()}
  if(d.askai)return go({view:'advisor',chatL:d.askai,chat:st.chatL===d.askai?st.chat:[]});
  if(d.pdf)return pdfPreview(findL(d.pdf));
+ if(d.edai)return editAI(findL(d.edai));
+ if(d.undo)return undoLesson(findL(d.undo));
+ if(d.moreq)return moreQ(findL(d.moreq),t);
  if(d.pdfx==='close'){$('#dlg').innerHTML='';return}
  if(d.pdfx==='save')return pdfSave(t);
  if(d.del){const l=findL(d.del);return confirmDlg(`Lekce „${l.title}“ se smaže i s pokrokem v kartičkách a výsledky testů. Vrátit to nepůjde.`,async()=>{const s=l.subject;await delLesson(l.id);go({view:'folder',subj:s})})}
@@ -865,7 +971,7 @@ document.addEventListener('click',e=>{
  if(d.qa!=null&&quiz&&quiz.pick==null){quiz.pick=+d.qa;const it=quiz.items[quiz.i];if(it.opts[quiz.pick]===it.ok)quiz.score++;return render()}
  if(d.quiz==='next'){quiz.i++;quiz.pick=null;return render()}
  if(d.quiz==='again'){quiz=null;return render()}
- if(d.test==='start'&&l){test={i:0,ans:[],items:shuffle(l.qs).slice(0,15).map(q=>({q:q[0],ok:q[1],opts:shuffle(q.slice(1,5))}))};return render()}
+ if(d.test==='start'&&l){test={i:0,ans:[],items:shuffle(l.qs).slice(0,testN(l)).map(q=>({q:q[0],ok:q[1],opts:shuffle(q.slice(1,5))}))};return render()}
  if(d.ta!=null&&test){test.ans[test.i]=+d.ta;return render()}
  if(d.test==='prev'){test.i--;return render()}
  if(d.test==='next'&&test){if(test.i+1<test.items.length)test.i++;else{test.done=true;const n=test.items.length,ok=test.items.filter((it,i)=>it.opts[test.ans[i]]===it.ok).length,p=Math.round(ok/n*100),b=LS.get('vs_best_'+l.id,null);if(b==null||p>b){LS.set('vs_best_'+l.id,p);test.newBest=b!=null}}return render()}
