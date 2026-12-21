@@ -210,6 +210,7 @@ textarea{min-height:130px;resize:vertical}
 .chs svg{width:100%;height:150px}.chs .err{font-size:12px;color:var(--mut,#64748b)}
 .a4 .chg{grid-template-columns:repeat(3,1fr);gap:10px}.a4 .chc{border-color:#d5deea;border-radius:0;background:#f8fafc;padding:8px 10px}.a4 .chn{color:var(--a);font-size:13px}.a4 .chs svg{height:120px}
 .dlg p{color:var(--mut)}
+.difs{margin:8px 0 4px;font-size:14px}.dif{border-left:3px solid var(--line);padding:4px 10px;margin:6px 0}.dd{color:#b42318;text-decoration:line-through;text-decoration-color:rgba(180,35,24,.4)}.da{color:#067647}
 mark.odh{background:#fff1b8;color:inherit;border-radius:4px;padding:0 3px;box-shadow:inset 0 -2px 0 #e9b949}
 .rvw{max-width:640px!important;max-height:88vh;overflow:auto}
 .rvw .it{border-top:1px solid var(--line);padding:14px 0}.rvw .it:first-of-type{border-top:0}
@@ -287,7 +288,7 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const APP_VER='2026-12-21.9';
+const APP_VER='2026-12-21.10';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich0=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
@@ -510,56 +511,90 @@ function undoLesson(l){if(!l||!l.hist?.length)return;const prev=JSON.parse(l.his
 function editAI(l){
  if(!l)return;if(!anyKey()){alertBox('Pro úpravy s AI nejdřív vlož v Nastavení (⚙️) klíč Google Gemini.');return}
  let w=$('#edai');if(w)w.remove();
+ let edPh=[];
  w=document.createElement('div');w.id='edai';w.className='dlg';w.style.zIndex=40;w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
  w.innerHTML=`<div class="box rvw"><h2>✏️ Upravit lekci s AI</h2>
-  <p>Napiš, co chceš změnit, třeba „do oddílu 2 přidej, že…“, „oprav vzorec v oddílu 3 na…“, „přejmenuj nadpis 1 na…“ nebo „přidej otázku na…“. Po úpravě se hned překreslí přehled i PDF.</p>
+  <p>Napiš, co chceš změnit, třeba „oprav čísla u zástupců halogenderivátů“, „do oddílu 2 přidej, že…“ nebo „přejmenuj nadpis 1 na…“. Můžeš přiložit fotku ze sešitu jako podklad.</p>
   <div id="edlog"></div>
   <textarea id="edtxt" rows="4" style="width:100%" placeholder="Co mám změnit?"></textarea>
+  <div class="ctr" style="justify-content:flex-start;gap:8px;margin-top:8px"><label class="btn sec" for="edph" style="cursor:pointer">📷 Přiložit fotku</label><input type="file" id="edph" accept="image/*" multiple hidden><span id="edphn" class="hint" style="margin:0"></span></div>
   <div class="ctr" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn sec" id="edundo" ${l.hist?.length?'':'disabled'}>↩︎ Vrátit zpět</button><button class="btn sec" id="edclose">Zavřít</button><button class="btn" id="edgo">Provést</button></div>
   <div id="edstat"></div></div>`;
  document.body.appendChild(w);$('#edtxt').focus();
  const st3=(t,err)=>{const e=$('#edstat');e.className='status'+(err?' err':'');e.textContent=t};
+ const log=h=>$('#edlog').insertAdjacentHTML('beforeend',h);
+ $('#edph').onchange=async e=>{for(const f of [...e.target.files].slice(0,4))try{edPh.push(await shrink(f))}catch(x){}$('#edphn').textContent=edPh.length?`Přiloženo fotek: ${edPh.length}`:''};
  $('#edclose').onclick=()=>w.remove();
  $('#edundo').onclick=()=>{undoLesson(l);$('#edundo').disabled=!l.hist?.length};
  $('#edgo').onclick=async()=>{
   const req=$('#edtxt').value.trim();if(!req||busy)return;busy=true;$('#edgo').disabled=true;
-  const s=S(l.subject);
-  const view={title:l.title,subtitle:l.subtitle,bloky:l.sheet.map((b,i)=>({cislo:i+1,blok:b})),keyterms:l.keyterms,summary:l.summary,tip:l.tip,cards:l.cards,qs:l.qs};
-  const ep=`Jsi pečlivý editor studijních materiálů (předmět ${s.n}). Tady je hotová lekce jako JSON. Žák chce tuto úpravu:
-«${req}»
-Proveď přesně jen tuhle úpravu, nic jiného neměň, nic nezkracuj a nepřidávej obsah, o který žák nežádá.
-Formát musí zůstat stejný: blok = [nadpis, [odrážky začínající **Pojem:**], tabulka nebo null, doplňky nebo null]; doplňky mohou mít formula, example, timeline, callout a chem [{"nazev","sumarni","smiles"}] (u chemických látek vždy sumární vzorec a přesný SMILES). Matematiku piš do \\\\( … \\\\), chemii \\\\(\\\\ce{…}\\\\); v JSONu zdvoj zpětná lomítka. Jen **tučné** zvýraznění. Nejistá místa jsou označená [?…?], ponech je, pokud se jich úprava netýká.
-Vrať pouze JSON: {"popis":"jedna věta, co jsi změnil","zmeny":[…]} kde každá změna je jedna z:
-{"typ":"blok","cislo":N,"blok":[…celý nový blok…]} – nahradí blok č. N;
-{"typ":"novy_blok","za":N,"blok":[…]} – vloží nový blok za blok č. N (0 = na začátek);
-{"typ":"smazat_blok","cislo":N};
-{"typ":"pole","klic":"title|subtitle|tip|summary|keyterms|cards|qs","hodnota":…celá nová hodnota…}.
-Lekce:
-${toAItext(view)}`;
   try{
-   const j=await sample.json(ep,{onProgress:(m,i,n)=>st3(`Upravuji… Model ${mLabel(m)}${i>1?` (pokus ${i}/${n})`:''}`),onText:({text})=>st3(`Upravuji… přijato ${text.length.toLocaleString('cs-CZ')} znaků`)});
-   const Z=Array.isArray(j.zmeny)?j.zmeny.filter(z=>z&&typeof z==='object'):[];
-   if(!Z.length)throw{message:'AI nenavrhla žádnou změnu. Zkus to napsat konkrétněji.'};
-   const c=JSON.parse(JSON.stringify(l));delete c.hist;
-   const sh=c.sheet.map(b=>b);
-   const isB=b=>Array.isArray(b)&&b.length>=2;
-   for(const z of Z)if(z.typ==='blok'&&isB(z.blok)&&sh[z.cislo-1])sh[z.cislo-1]=z.blok;
-   for(const z of Z.filter(z=>z.typ==='smazat_blok').sort((a,b)=>b.cislo-a.cislo))if(sh[z.cislo-1])sh[z.cislo-1]=null;
-   const ins=Z.filter(z=>z.typ==='novy_blok'&&isB(z.blok)).sort((a,b)=>b.za-a.za);
-   for(const z of ins)sh.splice(Math.max(0,Math.min(sh.length,+z.za||0)),0,z.blok);
-   c.sheet=sh.filter(Boolean);
-   for(const z of Z)if(z.typ==='pole'&&['title','subtitle','tip','summary','keyterms','cards','qs'].includes(z.klic)&&z.hodnota!=null)c[z.klic]=z.hodnota;
-   const nl=norm({...c,sheet:c.sheet.map(b=>b.map(x=>typeof x==='string'?x.replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'[?$1?]'):x))},{subj:l.subject,title:''});
-   if(!nl)throw{message:'Úprava by lekci poškodila, proto jsem ji neuložil. Zkus to napsat jinak.'};
-   (l.hist=l.hist||[]).push(snapLesson(l));if(l.hist.length>8)l.hist.shift();
-   const keep={id:l.id,created:l.created,ai:l.ai,subject:l.subject,svg:l.svg,figure:l.figure,hist:l.hist};
-   for(const k of Object.keys(l))delete l[k];Object.assign(l,nl,keep);delete l.unsure;
-   $('#edlog').insertAdjacentHTML('beforeend',`<p><b>Ty:</b> ${esc(req)}<br><b>AI:</b> ${esc(str0(j.popis)||'Hotovo.')}</p>`);
-   $('#edtxt').value='';st3('Uloženo ✓ Přehled i PDF jsou aktualizované.');$('#edundo').disabled=false;
-   refreshLesson(l);
+   const res=await aiEditLesson(l,req,edPh,st3);
+   if(res.dotaz){log(`<p><b>Ty:</b> ${esc(req)}<br><b>AI se ptá:</b> ${esc(res.dotaz)}</p>`);st3('AI potřebuje upřesnění, odpověz prosím do pole níž (napiš celý požadavek znovu i s upřesněním).',true)}
+   else{
+    (l.hist=l.hist||[]).push(snapLesson(l));if(l.hist.length>8)l.hist.shift();
+    const keep={id:l.id,created:l.created,ai:l.ai,subject:l.subject,svg:l.svg,figure:l.figure,hist:l.hist};
+    for(const k of Object.keys(l))delete l[k];Object.assign(l,res.nl,keep);delete l.unsure;
+    log(`<p><b>Ty:</b> ${esc(req)}<br><b>AI:</b> ${esc(res.popis||'Hotovo.')}</p>${res.diff}`);
+    $('#edtxt').value='';edPh=[];$('#edphn').textContent='';st3('Uloženo ✓ Přehled i PDF jsou aktualizované. Když se ti to nelíbí, klepni na Vrátit zpět.');$('#edundo').disabled=false;
+    refreshLesson(l);
+   }
   }catch(e){st3(e?.message||'Úprava se nepovedla.',true)}
   busy=false;$('#edgo').disabled=false;
  };
+}
+/* textová podoba bloku pro porovnání „bylo → je“ */
+function blockLines(b){if(!Array.isArray(b))return [];const x=b[3]||{};
+ return [`Nadpis: ${unmark(b[0])}`,...(b[1]||[]).map(v=>'• '+plain(v)),...(Array.isArray(b[2])?b[2].map(r=>'Tabulka: '+r.map(plain).join(' | ')):[]),
+  ...(x.formula||[]).map(f=>'Vzorec: '+f[0]+(f[1]?' ('+f[1]+')':'')),...(x.chem||[]).map(c=>`Látka: ${c.nazev} – ${c.sum}${c.smiles?' – SMILES '+c.smiles:''}`),
+  ...(x.timeline||[]).map(t=>'Časová osa: '+t.join(' – ')),...(x.callout?['Zapamatuj si: '+plain(x.callout)]:[]),...(x.example?['Příklad: '+plain(x.example.zadani)]:[])]}
+const dTxt=v=>esc(String(v).replace(/\\ce\{([^{}]*)\}/g,'$1').replace(/\\[()\[\]]/g,''));
+function lessonDiff(a,b){
+ const out=[];const lines=l=>({...Object.fromEntries((l.sheet||[]).map((bl,i)=>[i,blockLines(bl)]))});
+ const A=(a.sheet||[]).map(blockLines),Bv=(b.sheet||[]).map(blockLines);
+ const n=Math.max(A.length,Bv.length);
+ for(let i=0;i<n;i++){const x=A[i]||[],y=Bv[i]||[];if(x.join('\n')===y.join('\n'))continue;
+  const del=x.filter(v=>!y.includes(v)),add=y.filter(v=>!x.includes(v));if(!del.length&&!add.length)continue;
+  out.push(`<div class="dif"><b>Oddíl ${i+1}</b>${del.map(v=>`<div class="dd">− ${dTxt(v)}</div>`).join('')}${add.map(v=>`<div class="da">+ ${dTxt(v)}</div>`).join('')}</div>`)}
+ for(const k of ['title','subtitle','tip'])if((a[k]||'')!==(b[k]||''))out.push(`<div class="dif"><b>${{title:'Název',subtitle:'Podtitul',tip:'Tip'}[k]}</b><div class="dd">− ${esc(plain(a[k]||''))}</div><div class="da">+ ${esc(plain(b[k]||''))}</div></div>`);
+ for(const k of ['summary','keyterms','cards','qs']){const x=JSON.stringify(a[k]||[]),y=JSON.stringify(b[k]||[]);if(x!==y)out.push(`<div class="dif"><b>${{summary:'Shrnutí',keyterms:'Pojmy',cards:'Kartičky',qs:'Otázky'}[k]}</b> změněno (${(a[k]||[]).length} → ${(b[k]||[]).length} položek)</div>`)}
+ return out;
+}
+/* jedna úprava: AI vrací jen změněné bloky/pole; když nic nezmění, zeptá se znovu s důraznějším pokynem */
+async function aiEditLesson(l,req,imgs,st3){
+ const s=S(l.subject);
+ const view={nazev:l.title,podtitul:l.subtitle,oddily:l.sheet.map((b,i)=>({cislo:i+1,nadpis:b[0],odrazky:b[1]||[],tabulka:b[2]||null,doplnky:b[3]||null})),pojmy:l.keyterms,shrnuti:l.summary,tip:l.tip,kartičky:l.cards,otazky:l.qs};
+ await gDiscover();const strong=(gMods().map(m=>m[0]).find(id=>/flash/.test(id)&&!/lite|preview|exp|tts|image/.test(id)))||null;
+ const base=`Jsi pečlivý editor studijních materiálů (předmět ${s.n}). Níže je celá lekce jako JSON: oddíly jsou očíslované, u každého jsou odrážky, tabulka a doplňky (formula = vzorce, chem = chemické látky s názvem, sumárním vzorcem a SMILES, timeline, example, callout).${imgs.length?' Přiložená fotka ze sešitu je podklad, podle kterého máš opravovat.':''}
+Žák chce tuto úpravu:
+«${req}»
+Postup: 1) Najdi VŠECHNA místa v lekci, kterých se požadavek týká (v nadpisech, odrážkách, tabulkách, vzorcích i chemických látkách). 2) Uprav je. Když měníš látku, změň konzistentně její název v textu, název v chem, sumární vzorec i SMILES (např. lokanty v názvu „1,2-dichlorethan“ ↔ SMILES "ClCCCl"; „čísla u zástupců“ jsou obvykle lokanty v názvech nebo indexy ve vzorcích). 3) Nic jiného neměň, nic nezkracuj a nevymýšlej.
+Formát: oddíl = {"cislo":N,"nadpis":"…","odrazky":["**Pojem:** text"],"tabulka":null|[["záhlaví"],["buňka"]],"doplnky":null|{…}}. Matematiku piš do \\\\( … \\\\), chemii \\\\(\\\\ce{…}\\\\); v JSONu zdvoj zpětná lomítka. Jen **tučné** zvýraznění.
+Vrať pouze JSON: {"popis":"co přesně jsi změnil","oddily":[…jen změněné oddíly CELÉ, se svým číslem…],"nove_oddily":[{"za":N,"oddil":{…}}],"smazat":[čísla oddílů],"pole":{"nazev"|"podtitul"|"tip"|"shrnuti"|"pojmy"|"kartičky"|"otazky": nová celá hodnota}}
+Když opravdu nevíš, co má žák na mysli, vrať {"dotaz":"krátká otázka na žáka"}.
+Lekce:
+${toAItext(view)}`;
+ const toBlock=o=>o&&typeof o==='object'&&!Array.isArray(o)?[o.nadpis||'',Array.isArray(o.odrazky)?o.odrazky:[],o.tabulka||null,o.doplnky||null]:o;
+ let prompt=base,last=null;
+ for(let k=0;k<2;k++){
+  const j=await sample.json(prompt,{images:imgs.length?imgs:undefined,first:strong,onProgress:(m,i,n)=>st3(`${k?'Zkouším znovu, důkladněji… ':'Upravuji… '}Model ${mLabel(m)}${i>1?` (pokus ${i}/${n})`:''}`),onText:({text})=>st3(`${k?'Zkouším znovu… ':'Upravuji… '}přijato ${text.length.toLocaleString('cs-CZ')} znaků`)});
+  if(j.dotaz&&!(j.oddily||j.nove_oddily||j.smazat||j.pole))return {dotaz:str0(j.dotaz)};
+  const c=JSON.parse(JSON.stringify(l));delete c.hist;
+  const sh=c.sheet.slice();
+  for(const o of Array.isArray(j.oddily)?j.oddily:[]){const n=+o.cislo,b=toBlock(o);if(sh[n-1]&&Array.isArray(b)&&b[0])sh[n-1]=b}
+  for(const n of (Array.isArray(j.smazat)?j.smazat:[]).map(Number).sort((a,b)=>b-a))if(sh[n-1])sh[n-1]=null;
+  for(const o of (Array.isArray(j.nove_oddily)?j.nove_oddily:[]).sort((a,b)=>(b.za||0)-(a.za||0))){const b=toBlock(o.oddil||o.blok);if(Array.isArray(b)&&b[0])sh.splice(Math.max(0,Math.min(sh.length,+o.za||0)),0,b)}
+  c.sheet=sh.filter(Boolean);
+  const P=j.pole&&typeof j.pole==='object'?j.pole:{},map={nazev:'title',podtitul:'subtitle',tip:'tip',shrnuti:'summary',pojmy:'keyterms','kartičky':'cards',karticky:'cards',otazky:'qs'};
+  for(const [k2,v] of Object.entries(P))if(map[k2]&&v!=null)c[map[k2]]=v;
+  const nl=norm({...c,title:c.title,sheet:c.sheet.map(b=>b.map(x=>typeof x==='string'?x.replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'[?$1?]'):x))},{subj:l.subject,title:''});
+  if(!nl){last={message:'Úprava by lekci poškodila, proto jsem ji neuložil. Zkus to napsat jinak.'};continue}
+  const diff=lessonDiff(l,nl);
+  if(diff.length)return {nl,popis:str0(j.popis),diff:`<div class="difs">${diff.join('')}</div>`};
+  last={message:'AI ani na druhý pokus nic nezměnila. Napiš prosím konkrétněji, co a kde má být jinak (např. „v oddílu 3 u 1,2-dichlorethanu…“), případně přilož fotku ze sešitu.'};
+  prompt=base+`\n\nPOZOR: Tvoje předchozí odpověď lekci vůbec nezměnila („${str0(j.popis||'')}“). Projdi lekci znovu, najdi konkrétní místa, kterých se požadavek týká, a vrať je opravené. Pokud žádné takové místo v lekci není, vrať {"dotaz":"…"} a zeptej se žáka.`;
+ }
+ throw last;
 }
 async function moreQ(l,btn){
  if(!l||busy)return;if(!anyKey())return alertBox('Pro doplnění otázek nejdřív vlož v Nastavení (⚙️) klíč Google Gemini.');
@@ -582,12 +617,13 @@ async function moreQ(l,btn){
 /* ---------- AI tvůrce: generování po částech (plán → oddíly → kartičky a kvíz) ----------
    Každé volání je krátké, takže odpověď nenarazí na limit délky ani časový limit.
    Hotové části se ukládají do localStorage (vs_draft); po chybě nebo zrušení se pokračuje od chybějící části. */
+const VERIFY=false; // kontrolní průchod proti fotkám vypnut (Petra chce rychlejší generování)
 const draftKey=(f,ph)=>[f.subj,f.title.trim(),f.notes.trim().length,f.notes.trim().slice(0,80),f.excl.trim(),ph.map(p=>p.blob.size).join(',')].join('|');
 const getDraft=()=>LS.get('vs_draft',null);
 const setDraft=d=>{try{LS.set('vs_draft',d)}catch(e){}};
 function draftInfo(){const d=getDraft();if(!d||!d.plan)return '';
  const done=Object.keys(d.blocks||{}).length,n=d.plan.oddily.length,ch=Object.keys(d.checked||{}).length;
- return `Rozpracovaná lekce „${d.plan.title||'bez názvu'}“: přepsáno ${done}/${n} oddílů, zkontrolováno ${ch}/${n}${d.extras?', kartičky hotové':''}. Se stejnými fotkami a textem klepni na Vytvořit lekci a budu pokračovat.`}
+ return `Rozpracovaná lekce „${d.plan.title||'bez názvu'}“: přepsáno ${done}/${n} oddílů${VERIFY?`, zkontrolováno ${ch}/${n}`:''}${d.extras?', kartičky hotové':''}. Se stejnými fotkami a textem klepni na Vytvořit lekci a budu pokračovat.`}
 async function generate(){
  if(busy)return;const f=st.form,s=S(f.subj);
  if(!photos.length&&!f.notes.trim())return status('Přidej aspoň jednu fotku nebo vlož text zápisů.',true);
@@ -647,7 +683,7 @@ Oddíl může mít jeden nebo několik bloků (podnadpisů). Vrať pouze JSON: {
   }
   /* 2b) kontrola přesnosti: každý oddíl ještě jednou porovnat se zápisy */
   d.checked=d.checked||{};
-  for(let k=0;k<N;k++){
+  for(let k=0;k<N&&VERIFY;k++){
    if(d.checked[k])continue;stage=`kontrola oddílu ${k+1}/${N}`;
    const o=OD[k];
    const vp=`Jsi pečlivý korektor. Níže je přepis oddílu č. ${k+1} z ${N} („${o.nadpis}“) ze žákových zápisů (předmět ${s.n}). Porovnej ho slovo po slově s přiloženými zápisy.
@@ -1078,7 +1114,7 @@ async function gTry(body,stream,onText,o={}){
  const hasOR=!!oKey(),hasG=!!gKey();
  const t0=Date.now(),total=o.total||(hasOR&&hasG?100000:90000),per=o.perTry||(hasOR?40000:55000);
  const gBudget=hasOR?(hasG?50000:0):total,hardEnd=t0+(o.hard||total);
- const first=gModel(),gOrder=hasG?[first,...gFallbacks(await gDiscover(),first),...(hasOR?[]:[first])]:[];
+ const first=o.first||gModel(),gOrder=hasG?[first,...gFallbacks(await gDiscover(),first),...(hasOR?[]:[first])]:[];
  const n=gOrder.length+(hasOR?OR_MODELS.length:0);
  const log=[];let firstErr,orErr,anyOver=false;
  const cancel=()=>{if(o.signal?.aborted)throw{code:'cancelled',message:'Generování bylo zrušeno.'}};
@@ -1156,7 +1192,7 @@ function parseLoose(t){
 async function geminiJson(prompt,opts={}){
  const parts=[{text:prompt}];
  const imgs=opts.images||[];for(let i=0;i<imgs.length;i++){const b=imgs[i];if(opts.photoNo)parts.push({text:`Fotka ${opts.photoNo[i]}:`});parts.push({inline_data:{mime_type:b.type||'image/jpeg',data:await b64(b)}})}
- const meta={},go={signal:opts.signal,onProgress:opts.onProgress,stall:30000,hard:240000,meta};
+ const meta={},go={first:opts.first,signal:opts.signal,onProgress:opts.onProgress,stall:30000,hard:240000,meta};
  let t=await gTry({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:.3,thinkingConfig:{thinkingLevel:'low'}}},true,opts.onText,go);
  /* odpověď je useknutá (limit délky nebo přerušení) → nechat AI pokračovat přesně od místa useknutí */
  const whole=x=>{try{JSON.parse(fixEsc(String(x).replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'')));return true}catch(e){return false}};
