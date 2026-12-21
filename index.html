@@ -2,6 +2,9 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Studijní sešit</title>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -284,6 +287,7 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const APP_VER='2026-12-21.8';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich0=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
@@ -1065,7 +1069,7 @@ async function geminiJson(prompt,opts={}){
 /* ---------- nastavení a záloha ---------- */
 function vSettings(){
  const k=gKey();
- return `<div class="hero"><div><h1>⚙️ Nastavení</h1><p>AI v této verzi běží přes bezplatné Google Gemini. Klíč zůstává jen v tomto zařízení.</p></div></div>
+ return `<div class="hero"><div><h1>⚙️ Nastavení</h1><p style="font-size:13px;margin:0 0 6px">Verze aplikace: <b>${APP_VER}</b></p><p>AI v této verzi běží přes bezplatné Google Gemini. Klíč zůstává jen v tomto zařízení.</p></div></div>
  <div class="box">
  <h2>Klíč Google Gemini</h2>
  <p class="hint">Klíč zdarma získáš na <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (stačí účet Google): „Create API key“ → zkopírovat → vložit sem.</p>
@@ -1114,6 +1118,13 @@ H?.ready?H.ready(start):start(H?.data);
 /* ---------- místní náhrady: Gemini, diktování, stahování ---------- */
 dl={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
 sample=gemini;sample.json=geminiJson;
+/* kontrola nové verze: prohlížeč nebo GitHub Pages mohou chvíli držet starou kopii stránky */
+(async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;
+ try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);
+  if(m&&m[1]!==APP_VER){const b=document.createElement('div');b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:#1e3a8a;color:#fff;padding:12px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+   b.innerHTML=`<span>Je k dispozici nová verze aplikace (${esc(m[1])}).</span><button class="btn" style="background:#fff;color:#1e3a8a">Aktualizovat</button>`;
+   b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+Date.now());document.body.appendChild(b)}}catch(e){}
+ setTimeout(checkUpdate,10*60*1000)})();
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SR){let rec=null,cb={};dict={onPartial:f=>cb.p=f,onFinal:f=>cb.f=f,onState:f=>cb.s=f,
  start(){return new Promise((res,rej)=>{rec=new SR();rec.lang='cs-CZ';rec.interimResults=true;rec.continuous=true;
