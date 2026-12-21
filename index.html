@@ -707,7 +707,12 @@ const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(S
 async function gCall(model,body,stream,onText){
  const key=gKey();if(!key)throw{code:'no_key',message:'Chybí klíč Google Gemini. Vlož ho v Nastavení (⚙️).'};
  const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${stream?'streamGenerateContent?alt=sse':'generateContent'}`;
- let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})}catch(e){throw{code:'net',message:'Nepodařilo se spojit s Google AI. Jsi připojená k internetu?'}}
+ let r;for(let at=0;;at++){
+  try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})}catch(e){throw{code:'net',message:'Nepodařilo se spojit s Google AI. Jsi připojená k internetu?'}}
+  if(![500,502,503,504].includes(r.status))break;
+  if(at>=2)throw{code:'overloaded',message:'AI je teď přetížená (chyba '+r.status+'). Zkus to prosím za chvíli znovu.'};
+  await new Promise(ok=>setTimeout(ok,[3000,7000][at]));
+ }
  if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}
   if(r.status===429)throw{code:'rate_limited',message:'Bezplatný limit Gemini je teď vyčerpaný. Zkus to za minutu, případně zítra.'};
   if(r.status===400&&/API key/i.test(m)||r.status===401||r.status===403)throw{code:'bad_key',message:'Google klíč nepřijal. Zkontroluj ho v Nastavení (⚙️).'};
@@ -722,7 +727,7 @@ async function gCall(model,body,stream,onText){
 }
 async function gTry(body,stream,onText){
  const order=[gModel(),...MODELS.map(m=>m[0]).filter(m=>m!==gModel())];let last;
- for(const m of order){try{return await gCall(m,body,stream,onText)}catch(e){if(!last||e.code!=='rate_limited')last=e;if(['no_key','bad_key','net'].includes(e.code))throw e}}
+ for(const m of order){try{return await gCall(m,body,stream,onText)}catch(e){if(!last||(e.code!=='rate_limited'&&!['overloaded','rate_limited'].includes(last.code)))last=e;if(['no_key','bad_key','net'].includes(e.code))throw e}}
  throw last;
 }
 async function gemini(msgs,opts={}){
