@@ -288,7 +288,7 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const APP_VER='2026-12-21.10';
+const APP_VER='2026-12-21.11';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich0=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
@@ -1211,7 +1211,7 @@ async function geminiJson(prompt,opts={}){
 /* ---------- nastavení a záloha ---------- */
 function vSettings(){
  const k=gKey();
- return `<div class="hero"><div><h1>⚙️ Nastavení</h1><p style="font-size:13px;margin:0 0 6px">Verze aplikace: <b>${APP_VER}</b></p><p>AI v této verzi běží přes bezplatné Google Gemini. Klíč zůstává jen v tomto zařízení.</p></div></div>
+ return `<div class="hero"><div><h1>⚙️ Nastavení</h1><p style="font-size:13px;margin:0 0 6px">Verze aplikace: <b>${APP_VER}</b> <button class="btn sec" id="updchk" style="padding:4px 12px;font-size:13px;margin-left:6px">🔄 Zkontrolovat aktualizace</button> <span id="updst"></span></p><p>AI v této verzi běží přes bezplatné Google Gemini. Klíč zůstává jen v tomto zařízení.</p></div></div>
  <div class="box">
  <h2>Klíč Google Gemini</h2>
  <p class="hint">Klíč zdarma získáš na <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (stačí účet Google): „Create API key“ → zkopírovat → vložit sem.</p>
@@ -1238,6 +1238,7 @@ function bindSettings(){
  $('#osave').onclick=()=>{LS.set('vs_okey',$('#okey').value.trim());st2('ostat','Uloženo ✓')};
  $('#otest').onclick=async()=>{LS.set('vs_okey',$('#okey').value.trim());if(!oKey())return st2('ostat','Nejdřív vlož klíč.',true);st2('ostat','Zkouším…');
   try{const t=await orCall(OR_MODELS[0][0],{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},{timeout:45000}).catch(e=>e.code==='or_bad_key'?Promise.reject(e):orCall(OR_MODELS[1][0],{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},{timeout:45000}));st2('ostat','Spojení funguje ✓ ('+t.trim().slice(0,40)+')')}catch(e){st2('ostat',e.message||'Nepodařilo se.',true)}};
+ $('#updchk').onclick=async()=>{const e=$('#updst');e.textContent='Zjišťuji…';try{const v=await latestVer();if(v&&v!==APP_VER){e.textContent=`Načítám novou verzi ${v}…`;hardReload()}else e.textContent=v?'Máš nejnovější verzi ✓':'Nepodařilo se zjistit (jsi online?)'}catch(x){e.textContent='Nepodařilo se zjistit (jsi online?)'}};
  $('#rawdl').onclick=()=>{const r=LS.get('vs_partial',null);if(!r)return st2('bstat','Zatím není uložená žádná odpověď AI.',true);
   dl.save({filename:'posledni-odpoved-ai.txt',data:new Blob([`Čas: ${new Date(r.at).toLocaleString('cs-CZ')}\nModel: ${r.model}\nKonec: ${r.fin}\nZnaků: ${r.text.length}\n\n${r.text}`],{type:'text/plain'})})};
  if($('#drdel'))$('#drdel').onclick=()=>{LS.set('vs_draft',null);$('#drdel').remove();st2('bstat','Rozpracovaná lekce zahozena.')};
@@ -1261,12 +1262,16 @@ H?.ready?H.ready(start):start(H?.data);
 dl={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
 sample=gemini;sample.json=geminiJson;
 /* kontrola nové verze: prohlížeč nebo GitHub Pages mohou chvíli držet starou kopii stránky */
-(async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;
- try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);
-  if(m&&m[1]!==APP_VER){const b=document.createElement('div');b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:#1e3a8a;color:#fff;padding:12px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)';
-   b.innerHTML=`<span>Je k dispozici nová verze aplikace (${esc(m[1])}).</span><button class="btn" style="background:#fff;color:#1e3a8a">Aktualizovat</button>`;
-   b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+Date.now());document.body.appendChild(b)}}catch(e){}
- setTimeout(checkUpdate,10*60*1000)})();
+async function latestVer(){const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});const m=(await r.text()).match(/const APP_VER='([^']+)'/);return m?m[1]:null}
+const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
+async function checkUpdate(){if(!/^https?:/.test(location.protocol)||$('#updbar'))return;
+ try{const v=await latestVer();
+  if(v&&v!==APP_VER){const b=document.createElement('div');b.id='updbar';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:#1e3a8a;color:#fff;padding:12px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+   b.innerHTML=`<span>Je k dispozici nová verze aplikace (${esc(v)}).</span><button class="btn" style="background:#fff;color:#1e3a8a">Aktualizovat</button>`;
+   b.querySelector('button').onclick=hardReload;document.body.appendChild(b)}}catch(e){}}
+checkUpdate();setInterval(checkUpdate,5*60*1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+window.addEventListener('pageshow',e=>{if(e.persisted)checkUpdate()});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SR){let rec=null,cb={};dict={onPartial:f=>cb.p=f,onFinal:f=>cb.f=f,onState:f=>cb.s=f,
  start(){return new Promise((res,rej)=>{rec=new SR();rec.lang='cs-CZ';rec.interimResults=true;rec.continuous=true;
