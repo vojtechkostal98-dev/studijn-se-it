@@ -342,7 +342,7 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const APP_VER='2026-12-21.12';
+const APP_VER='2026-12-23.1';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich0=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
@@ -1050,10 +1050,10 @@ const setPlans=p=>LS.set('vs_plans',p);
 const getStats=()=>{const s=LS.get('vs_stats',null)||{};return {xp:0,streak:0,last:'',days:{},badges:[],...s}};
 const setStats=s=>LS.set('vs_stats',s);
 const cardKey=c=>plain(c[0]).trim().toLowerCase().slice(0,90);
-const SRS_INT=[0,1,2,4,7,14,30];
+const SRS_INT=[0,2,4,7,12,20,30];
 function srsOf(l){return LS.get('vs_srs_'+l.id,{})}
 function qstatOf(l){return LS.get('vs_qstat_'+l.id,{})}
-function recordQ(l,q,ok){if(!l)return;const k='vs_qstat_'+l.id,s=LS.get(k,{}),key=plain(q).trim().toLowerCase().slice(0,120);const o=s[key]||{c:0,n:0};o.n++;if(ok)o.c++;o.last=ok?1:0;s[key]=o;LS.set(k,s)}
+function recordQ(l,q,ok){if(!l)return;const k='vs_qstat_'+l.id,s=LS.get(k,{}),key=plain(q).trim().toLowerCase().slice(0,120);const o=s[key]||{c:0,n:0};o.n++;if(ok)o.c++;o.last=ok?1:0;o.d=ymd();s[key]=o;LS.set(k,s)}
 /* zvládnutí lekce v %: kartičky (opakování + „Umím“), otázky (kvíz, test, denní učení), nejlepší test */
 function mastery(l){
  if(!l||!l.cards?.length)return 0;
@@ -1168,7 +1168,7 @@ function startStudy(l){
  const left=Math.max(5,g.cards-Math.min(g.done.cards,g.cards));
  const queue=[...due,...fresh,...weak].slice(0,left);
  const qs0=qstatOf(l),qn=Math.max(3,g.qs-Math.min(g.done.qs,g.qs));
- const qitems=l.qs.slice().sort((a,b)=>{const s=q=>{const e=qs0[plain(q[0]).trim().toLowerCase().slice(0,120)];return e?e.c/e.n+(e.last?0.3:0):-1};return s(a)-s(b)+Math.random()*0.2-0.1}).slice(0,qn).map(q=>({q:q[0],ok:q[1],opts:shuffle(q.slice(1,5))}));
+ const qitems=l.qs.slice().sort((a,b)=>{const s=q=>{const e=qs0[plain(q[0]).trim().toLowerCase().slice(0,120)];if(!e)return -1;if(!e.last&&e.d!==today)return -2;return e.c/e.n+(e.last?0.3:0)};return s(a)-s(b)+Math.random()*0.2-0.1}).slice(0,qn).map(q=>({q:q[0],ok:q[1],opts:shuffle(q.slice(1,5))}));
  ss={lid:l.id,queue,i:0,flip:false,again:new Set(),seen:new Set(),phase:queue.length?'cards':'quiz',qz:{items:qitems,i:0,pick:null,score:0},xp:0,nc:0,nq:0,startPct:g.pct};
  go({view:'study',lid:l.id});
 }
