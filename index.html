@@ -341,8 +341,8 @@ DEMO.sheet[2][3]={formula:[['I = \\dfrac{U}{R}','základní tvar'],['U = R \\cdo
 DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane stejný, **zdvojnásobí se i proud**.'};
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const APP_VER='2026-12-23.1';
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}this.onset?.(k)}};
+const APP_VER='2026-12-26.1';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich0=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
@@ -402,7 +402,7 @@ function render(){
 }
 
 function vHome(){
- return `<div class="hero"><div><h1>Moje předměty</h1><p>Vyber předmět a pusť se do opakování.</p></div>
+ return `<div class="hero"><div><h1>Moje předměty</h1><p>Vyber předmět a pusť se do opakování.</p>${synChip()}</div>
  <button class="btn" data-go="creator">🧠 Nová lekce z fotek</button></div>
  <div class="grid">${SUBJ.map(s=>{const n=bySubj(s.id).length;
   return `<button class="tile" style="--h:${s.h}" data-subj="${s.id}"><span class="em">${s.em}</span><b>${s.n}</b><small>${n?n+' '+pl(n,'lekce','lekce','lekcí'):'brzy'}${subjMastery(s.id)!=null?' · zvládnuto '+subjMastery(s.id)+' %':''}</small></button>`}).join('')}</div>`;
@@ -847,7 +847,7 @@ async function cleanSvg(svg){try{await loadJs(PURIFY);const c=window.DOMPurify.s
 
 /* ---------- databáze ---------- */
 const col=()=>`data/users/${uid}/lessons/all`;
-async function syncUp(l){if(!db||!uid)return;try{await db.doc(col()+'/'+l.id).set({subject:l.subject,created:l.created,json:JSON.stringify(l)})}catch(e){}}
+async function syncUp(l){l.upd=Date.now();save();if(!db||!uid)return;try{await db.doc(col()+'/'+l.id).set({subject:l.subject,created:l.created,json:JSON.stringify(l)})}catch(e){}}
 async function syncDown(){
  if(!db||!uid)return;
  try{const snap=await db.collection(col()).get();if(snap.metadata?.fromCache&&!snap.docs.length)return;
@@ -858,6 +858,7 @@ async function syncDown(){
  }catch(e){}
 }
 async function delLesson(id){
+ LS.set('vs_sync_del',{...LS.get('vs_sync_del',{}),[id]:Date.now()});
  lessons=lessons.filter(l=>l.id!==id);save();
  try{localStorage.removeItem('vs_known_'+id);localStorage.removeItem('vs_best_'+id);localStorage.removeItem('vs_srs_'+id);localStorage.removeItem('vs_qstat_'+id);const ps=getPlans();if(ps[id]){delete ps[id];setPlans(ps)}}catch(e){}
  if(db&&uid){try{await db.doc(col()+'/'+id).delete()}catch(e){}}
@@ -1053,7 +1054,7 @@ const cardKey=c=>plain(c[0]).trim().toLowerCase().slice(0,90);
 const SRS_INT=[0,2,4,7,12,20,30];
 function srsOf(l){return LS.get('vs_srs_'+l.id,{})}
 function qstatOf(l){return LS.get('vs_qstat_'+l.id,{})}
-function recordQ(l,q,ok){if(!l)return;const k='vs_qstat_'+l.id,s=LS.get(k,{}),key=plain(q).trim().toLowerCase().slice(0,120);const o=s[key]||{c:0,n:0};o.n++;if(ok)o.c++;o.last=ok?1:0;o.d=ymd();s[key]=o;LS.set(k,s)}
+function recordQ(l,q,ok){if(!l)return;const k='vs_qstat_'+l.id,s=LS.get(k,{}),key=plain(q).trim().toLowerCase().slice(0,120);const o=s[key]||{c:0,n:0};o.n++;if(ok)o.c++;o.last=ok?1:0;o.d=ymd();o.t=Date.now();s[key]=o;LS.set(k,s)}
 /* zvládnutí lekce v %: kartičky (opakování + „Umím“), otázky (kvíz, test, denní učení), nejlepší test */
 function mastery(l){
  if(!l||!l.cards?.length)return 0;
@@ -1095,7 +1096,7 @@ function vToday(){
  const lv=level(st0.xp),[a,b]=lvlRange(lv);
  const streakAlive=st0.last===today||st0.last===addDays(today,-1);
  const items=Object.entries(plans).map(([id,p])=>({l:findL(id),p})).filter(x=>x.l).sort((x,y)=>x.p.exam.localeCompare(y.p.exam));
- const head=`<div class="hero"><div><h1>🎯 Dnes</h1><p>${pday(today).toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long'})}</p></div></div>
+ const head=`<div class="hero"><div><h1>🎯 Dnes</h1><p>${pday(today).toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long'})}</p>${synChip()}</div></div>
  <div class="stats3">
   <div class="st3 fire"><span class="big">🔥 ${streakAlive?st0.streak:0}</span><small>${pl(streakAlive?st0.streak:0,'den','dny','dní')} v řadě</small></div>
   <div class="st3 xp"><span class="big">⭐ ${st0.xp}</span><small>XP · úroveň ${lv}</small><div class="lvl"><i style="width:${Math.round((st0.xp-a)/(b-a)*100)}%"></i></div></div>
@@ -1135,7 +1136,7 @@ function planDlg(l,fresh){
  $('#pno').onclick=()=>d.remove();
  if($('#pdel'))$('#pdel').onclick=()=>{const ps=getPlans();delete ps[l.id];setPlans(ps);d.remove();render()};
  $('#pok').onclick=()=>{const ex=$('#pexam').value;if(!ex||dayDiff(ymd(),ex)<1)return info();
-  const ps=getPlans();ps[l.id]={exam:ex,min:+$('#pmin').value,time:$('#ptime').value||'17:00',start:ps[l.id]?.start||ymd()};setPlans(ps);
+  const ps=getPlans();ps[l.id]={exam:ex,min:+$('#pmin').value,time:$('#ptime').value||'17:00',start:ps[l.id]?.start||ymd(),u:Date.now()};setPlans(ps);
   const s0=getStats();checkBadges(s0);setStats(s0);
   d.querySelector('.box').innerHTML=`<h2>✅ Plán uložen</h2><p>Každý den tě v sekci <b>🎯 Dnes</b> čeká dávka kartiček a otázek. Chceš si učení a zkoušku přidat do kalendáře (Google i Apple)? Stáhne se soubor, který otevřeš a potvrdíš přidání.</p>
    <div class="ctr" style="justify-content:flex-end;gap:8px"><button class="btn sec" id="pclose">Hotovo</button><button class="btn" id="pics">📆 Přidat do kalendáře</button></div>`;
@@ -1218,7 +1219,7 @@ document.addEventListener('click',e=>{
  if(d.ss==='flip'){ss.flip=true;return render()}
  if(d.ss==='yes'||d.ss==='no'){const idx=ss.queue[ss.i],c=l.cards[idx],k='vs_srs_'+l.id,srs=LS.get(k,{}),key=cardKey(c),e0=srs[key]||{b:0,due:ymd()};
   if(d.ss==='yes'){e0.b=Math.min(6,e0.b+1);e0.due=addDays(ymd(),SRS_INT[e0.b])}else{e0.b=0;e0.due=ymd();if(!ss.again.has(idx)){ss.again.add(idx);ss.queue.push(idx)}}
-  srs[key]=e0;LS.set(k,srs);const xp=d.ss==='yes'?5:1;ss.xp+=xp;if(!ss.seen.has(idx)){ss.seen.add(idx);ss.nc++;addProgress(l.id,'cards',1,xp)}else addProgress(l.id,'cards',0,xp)
+  e0.t=Date.now();srs[key]=e0;LS.set(k,srs);const xp=d.ss==='yes'?5:1;ss.xp+=xp;if(!ss.seen.has(idx)){ss.seen.add(idx);ss.nc++;addProgress(l.id,'cards',1,xp)}else addProgress(l.id,'cards',0,xp)
   ss.i++;ss.flip=false;if(ss.i>=ss.queue.length)ss.phase=ss.qz.items.length?'quiz':'done';return render()}
  if(d.ss==='qnext'){ss.qz.i++;ss.qz.pick=null;if(ss.qz.i>=ss.qz.items.length)ss.phase='done';return render()}
  if(d.ss==='quit'){if(ss.xp)finishDay(ss.lid);ss=null;return go({view:'today'})}
@@ -1458,6 +1459,7 @@ async function geminiJson(prompt,opts={}){
 function vSettings(){
  const k=gKey();
  return `<div class="hero"><div><h1>⚙️ Nastavení</h1><p style="font-size:13px;margin:0 0 6px">Verze aplikace: <b>${APP_VER}</b> <button class="btn sec" id="updchk" style="padding:4px 12px;font-size:13px;margin-left:6px">🔄 Zkontrolovat aktualizace</button> <span id="updst"></span></p><p>AI v této verzi běží přes bezplatné Google Gemini. Klíč zůstává jen v tomto zařízení.</p></div></div>
+ ${vSync()}
  <div class="box">
  <h2>Klíč Google Gemini</h2>
  <p class="hint">Klíč zdarma získáš na <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (stačí účet Google): „Create API key“ → zkopírovat → vložit sem.</p>
@@ -1471,13 +1473,14 @@ function vSettings(){
  <div class="ctr" style="justify-content:flex-start"><button class="btn" id="osave">Uložit</button><button class="btn sec" id="otest">Vyzkoušet spojení</button></div>
  <div id="ostat"></div></div>
  <div class="box" style="margin-top:16px"><h2>Záloha lekcí</h2>
- <p class="hint">Lekce a pokrok jsou uložené jen v tomto prohlížeči. Občas si stáhni zálohu, ať o ně nepřijdeš, a stejně je přeneseš i do jiného zařízení.</p>
+ <p class="hint">Bez synchronizace jsou lekce a pokrok uložené jen v tomto prohlížeči. Občas si stáhni zálohu, ať o ně nepřijdeš.</p>
  <div class="ctr" style="justify-content:flex-start"><button class="btn sec" id="bexp">⬇️ Stáhnout zálohu</button><label class="btn sec" for="bimp" style="cursor:pointer">⬆️ Nahrát zálohu</label><input type="file" id="bimp" accept=".json,application/json" hidden></div>
  <div id="bstat"></div>
  <p class="hint" style="margin-top:14px">Když AI vrátí chybu, můžeš stáhnout její poslední surovou odpověď a poslat ji k prozkoumání. <button class="btn sec" id="rawdl" style="margin-top:6px">⬇️ Poslední odpověď AI</button>${getDraft()?` <button class="btn sec" id="drdel" style="margin-top:6px">🗑 Zahodit rozpracovanou lekci</button>`:''}</p></div>`;
 }
 function bindSettings(){
  const st2=(id,t,err)=>{const e=$('#'+id);e.className='status'+(err?' err':'');e.textContent=t};
+ bindSync();
  $('#gsave').onclick=async()=>{LS.set('vs_gkey',$('#gkey').value.trim());LS.set('vs_gmodel2',$('#gmodel').value);const l=await gDiscover(true);st2('gstat','Uloženo ✓'+(l.length?' Na klíči je dostupných '+l.length+' modelů Gemini, při přetížení je aplikace zkusí.':''))};
  $('#gtest').onclick=async()=>{LS.set('vs_gkey',$('#gkey').value.trim());LS.set('vs_gmodel2',$('#gmodel').value);st2('gstat','Zkouším…');
   try{const t=await gCall(gModel(),{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},false,null,{timeout:45000});const l=await gDiscover(true);st2('gstat','Spojení funguje ✓ ('+t.trim().slice(0,40)+')'+(l.length?'. Záložních modelů na klíči: '+(l.length-1)+'.':''))}catch(e){st2('gstat',e.message||'Nepodařilo se.',true)}};
@@ -1489,14 +1492,218 @@ function bindSettings(){
   dl.save({filename:'posledni-odpoved-ai.txt',data:new Blob([`Čas: ${new Date(r.at).toLocaleString('cs-CZ')}\nModel: ${r.model}\nKonec: ${r.fin}\nZnaků: ${r.text.length}\n\n${r.text}`],{type:'text/plain'})})};
  if($('#drdel'))$('#drdel').onclick=()=>{LS.set('vs_draft',null);$('#drdel').remove();st2('bstat','Rozpracovaná lekce zahozena.')};
  $('#bexp').onclick=()=>{const data={app:'studijni-sesit',v:1,date:new Date().toISOString(),ls:{}};
-  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('vs_')&&!['vs_gkey','vs_okey','vs_partial','vs_gmodels'].includes(k))data.ls[k]=localStorage.getItem(k)}}catch(e){}
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('vs_')&&!k.startsWith('vs_sync')&&!['vs_gkey','vs_okey','vs_partial','vs_gmodels'].includes(k))data.ls[k]=localStorage.getItem(k)}}catch(e){}
   const d=new Date(),n=`studijni-sesit-zaloha-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
   dl.save({filename:n,data:new Blob([JSON.stringify(data)],{type:'application/json'})});st2('bstat','Záloha stažena ✓')};
  $('#bimp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const d=JSON.parse(await f.text());if(d.app!=='studijni-sesit'||!d.ls)throw 0;
-   const inc=JSON.parse(d.ls.vs_lessons||'[]'),have=new Set(lessons.map(l=>l.id));let n=0;for(const l of inc)if(l&&l.id&&!have.has(l.id)){lessons.push(l);n++}
-   save();for(const[k,v]of Object.entries(d.ls))if(k!=='vs_lessons'&&!localStorage.getItem(k))localStorage.setItem(k,v);
+   const inc=JSON.parse(d.ls.vs_lessons||'[]'),have=new Set(lessons.map(l=>l.id));let n=0;for(const l of inc)if(l&&l.id&&!have.has(l.id)){l.upd=Date.now();lessons.push(l);n++}
+   save();for(const[k,v]of Object.entries(d.ls))if(k!=='vs_lessons'&&!k.startsWith('vs_sync')&&!localStorage.getItem(k))localStorage.setItem(k,v);
    st2('bstat',`Nahráno ✓ Přibylo ${n} ${pl(n,'lekce','lekce','lekcí')}.`)}catch(err){st2('bstat','Tohle není záloha Studijního sešitu.',true)}};
+}
+
+/* =====================================================================
+   SYNCHRONIZACE MEZI ZAŘÍZENÍMI – soukromý repozitář GitHub uživatele
+   pokrok.json            plány, série, XP, kartičky, otázky + seznam lekcí {id:{h,u}}
+   lekce/<id>-<h>.json    obsah lekcí (neměnné soubory, h = otisk obsahu)
+   Slučuje se třícestně: B = stav tohoto zařízení, který už je v úložišti,
+   L = stav teď, R = úložiště. Přičítají se jen přírůstky (L−B), takže se nic nepřepíše.
+   Bez B (první spojení) se bere vyšší hodnota – pokrok se nikdy nesníží ani nezdvojí.
+   Klíče: vs_sync_cfg {token,repo}, vs_sync_base, vs_sync_pend, vs_sync_del, vs_sync_dev, vs_sync_at.
+   ===================================================================== */
+const SYNC_REPO='studijni-sesit-data',SYNC_FILE='pokrok.json';
+const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const hashStr=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+ a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+ return (4294967296*(2097151&b)+(a>>>0)).toString(36)};
+/* sloučí mapy po klíčích; f(b,l,r) se volá jen tam, kde se strany liší */
+const mergeMap=(b,l,r,f)=>{const o={};for(const k of new Set([...Object.keys(r||{}),...Object.keys(l||{})])){const x=l?.[k],y=r?.[k];
+ const v=x===undefined?y:y===undefined?x:jeq(x,y)?y:f(b?.[k],x,y,k);if(v!==undefined)o[k]=v}return o};
+const plus=(first,b,l,r)=>first?Math.max(l||0,r||0):(r||0)+Math.max(0,(l||0)-(b||0));
+function mergeStats(b,l,r,first){
+ if(!l||!r)return l||r;
+ const cnt=(b,l,r)=>({cards:plus(first,b?.cards,l.cards,r.cards),qs:plus(first,b?.qs,l.qs,r.qs)});
+ const days=mergeMap(b?.days,l.days,r.days,(b,l,r)=>{const d={xp:plus(first,b?.xp,l.xp,r.xp),plan:mergeMap(b?.plan,l.plan,r.plan,cnt)};if(l.done||r.done)d.done=true;return d});
+ const sum=Object.values(days).reduce((a,d)=>a+(d.xp||0),0);
+ const last=(l.last||'')>(r.last||'')?l.last:r.last||'';
+ let streak=0;for(let d=last;d&&days[d]?.done;d=addDays(d,-1))streak++;
+ for(const s of [l,r])if(s.last===last)streak=Math.max(streak,s.streak||0);
+ return {xp:first?Math.max(sum,l.xp||0,r.xp||0):plus(false,b?.xp,l.xp,r.xp),streak,last,days,badges:[...new Set([...(r.badges||[]),...(l.badges||[])])]};
+}
+const newer=(l,r)=>(l.t||0)!==(r.t||0)?((l.t||0)>(r.t||0)?l:r):null;
+function mergeSrs(b,l,r){if(jeq(b,l))return r;if(jeq(b,r))return l;return newer(l,r)||(l.b>r.b?l:r)}
+function mergeQ(first,b,l,r){if(jeq(b,l))return r;if(jeq(b,r))return l;
+ const w=newer(l,r)||((l.d||'')!==(r.d||'')?((l.d||'')>(r.d||'')?l:r):l.n>r.n?l:r);
+ return first?(l.n>=r.n?{...l,last:w.last,d:w.d,...(w.t?{t:w.t}:{})}:{...r,last:w.last,d:w.d,...(w.t?{t:w.t}:{})}):{...w,n:plus(false,b?.n,l.n,r.n),c:plus(false,b?.c,l.c,r.c)}}
+function mergeSet(first,b,l,r){const L=new Set(l),R=new Set(r);if(first)return [...new Set([...r,...l])].sort((x,y)=>x-y);
+ const B=new Set(b||[]);return [...new Set([...r,...l])].filter(i=>L.has(i)&&R.has(i)||!B.has(i)).sort((x,y)=>x-y)}
+function mergePlans(B,l,r){const o={},b=B?.plans;
+ for(const k of new Set([...Object.keys(r||{}),...Object.keys(l||{})])){const x=l?.[k],y=r?.[k],z=b?.[k];
+  if(x&&y)o[k]=jeq(x,y)||jeq(z,x)?y:jeq(z,y)?x:(x.u||0)!==(y.u||0)?((x.u||0)>(y.u||0)?x:y):(x.start||'9')<(y.start||'9')?x:y;
+  else{const v=x||y;if(!z||!jeq(z,v))o[k]=v} /* chybí na jedné straně: zrušený plán, pokud ho druhá strana mezitím nezměnila */
+ }return o}
+/* conflict(id,l,r) vrátí {h,u} sloučené lekce, když se změnila na obou stranách */
+function mergeState(B,L,R,conflict){
+ const first=!B,del=mergeMap(null,L.del,R.del,(b,l,r)=>Math.max(l,r));
+ const les=mergeMap(null,L.lessons,R.lessons,(_,l,r,id)=>{const b=B?.lessons?.[id]?.h;
+  if(l.h===r.h)return l.u>r.u?l:r;if(b===l.h)return r;if(b===r.h)return l;return conflict(id,l,r)});
+ for(const id of Object.keys(les))if(del[id]){if(les[id].u>del[id])delete del[id];else delete les[id]}
+ const ok=id=>les[id]||id===DEMO.id,by=(k,f)=>{const o={},m=mergeMap(B?.[k],L[k],R[k],f);for(const id in m)if(ok(id))o[id]=m[id];return o};
+ const plans=mergePlans(B,L.plans,R.plans);for(const id in plans)if(!ok(id))delete plans[id];
+ return {lessons:les,del,plans,stats:mergeStats(B?.stats,L.stats,R.stats,first),
+  srs:by('srs',(b,l,r)=>mergeMap(b,l,r,mergeSrs)),qstat:by('qstat',(b,l,r)=>mergeMap(b,l,r,(b,l,r)=>mergeQ(first,b,l,r))),
+  known:by('known',(b,l,r)=>mergeSet(first,b,l,r)),best:by('best',(b,l,r)=>Math.max(l,r))};
+}
+const STKEYS=['lessons','del','plans','stats','srs','qstat','known','best'];
+const canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v;
+const sameState=(a,b)=>STKEYS.every(k=>JSON.stringify(canon(a[k]??null))===JSON.stringify(canon(b[k]??null)));
+
+/* ---------- místní stav ---------- */
+const syncCfg=()=>LS.get('vs_sync_cfg',null);
+const lesU=l=>l.upd||l.created||1;
+function collectState(texts){
+ const s={lessons:{},del:LS.get('vs_sync_del',{}),plans:getPlans(),stats:LS.get('vs_stats',null),srs:{},qstat:{},known:{},best:{}};
+ for(const l of lessons){const t=JSON.stringify(l),h=hashStr(t);s.lessons[l.id]={h,u:lesU(l)};texts?.set(h,t)}
+ for(const l of all())for(const k of ['srs','qstat','known','best']){const v=LS.get(`vs_${k}_${l.id}`,null);if(v!=null)s[k][l.id]=v}
+ return s;
+}
+const strictSet=(k,v)=>{localStorage.setItem(k,JSON.stringify(v))}; /* na rozdíl od LS.set při plné paměti vyhodí chybu */
+/* lekci, se kterou se právě pracuje, pod rukama nevyměňovat – dokončí se při další synchronizaci */
+const syncHold=()=>busy||['lesson','study','advisor'].includes(st.view)||!!document.querySelector('.dlg,.pdfdlg');
+function applyState(M,L0,texts){
+ const L=collectState(),hold=syncHold(),les=lessons.slice(),bl={};
+ const conflict=conflictWith(texts),X=mergeState(L0,L,M,conflict);let ch=false;
+ for(const id of Object.keys(M.lessons))bl[id]=M.lessons[id];
+ for(const [id,r] of Object.entries(X.lessons)){const l=L.lessons[id];if(l&&l.h===r.h)continue;
+  if(l&&hold){bl[id]=L0.lessons[id];continue}
+  const o=JSON.parse(texts.get(r.h)),i=les.findIndex(x=>x.id===id);if(i<0)les.push(o);else les[i]=o;ch=true}
+ for(const id of Object.keys(L.lessons))if(!X.lessons[id]){
+  if(hold){bl[id]=L0.lessons[id];for(const k of ['srs','qstat','known','best'])if(L[k][id]!=null)X[k][id]=L[k][id];continue}
+  les.splice(les.findIndex(x=>x.id===id),1);for(const k of ['srs','qstat','known','best'])localStorage.removeItem(`vs_${k}_${id}`);ch=true}
+ if(ch){strictSet('vs_lessons',les);lessons.splice(0,lessons.length,...les)}
+ const put=(k,v,old)=>{if(v!=null&&!jeq(canon(v),canon(old))){strictSet(k,v);ch=true}};
+ put('vs_plans',X.plans,L.plans);put('vs_stats',X.stats,L.stats);
+ for(const k of ['srs','qstat','known','best'])for(const id in X[k])put(`vs_${k}_${id}`,X[k][id],L[k][id]);
+ strictSet('vs_sync_del',X.del);
+ /* základ se ukládá až po úspěšném zápisu dat; lekce držené stranou zůstávají v základu ve staré verzi */
+ strictSet('vs_sync_base',{...Object.fromEntries(STKEYS.map(k=>[k,M[k]])),lessons:bl,id:M.id,rev:M.rev});
+ localStorage.removeItem('vs_sync_pend');
+ return ch;
+}
+/* souběžná úprava téže lekce: platí novější verze, starší zůstane v historii (tlačítko Vrátit zpět) */
+const conflictWith=texts=>(id,l,r)=>{
+ if(l.u===r.u)return r;const w=l.u>r.u?l:r,x=l.u>r.u?r:l,a=JSON.parse(texts.get(w.h)),b=JSON.parse(texts.get(x.h));
+ a.hist=[...(a.hist||[]),snapLesson(b)].slice(-8);const t=JSON.stringify(a),h=hashStr(t);texts.set(h,t);return {h,u:w.u}};
+
+/* ---------- GitHub ---------- */
+const synErr=(m,code)=>Object.assign(new Error(m),{code});
+async function gh(path,{method='GET',body,token,raw}={}){
+ let r;try{r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+(token||syncCfg()?.token),Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})}
+ catch(e){throw synErr('Bez připojení k internetu. Pokrok je uložený v zařízení a odešle se později.','net')}
+ if(r.ok)return raw?r.text():r.json();
+ if(r.status===401)throw synErr('Synchronizační kód neplatí nebo mu vypršela platnost. Vytvoř nový a vlož ho do všech zařízení.','auth');
+ if(r.status===404)throw synErr('Úložiště nebylo nalezeno. Zkontroluj, že kód má přístup k repozitáři '+SYNC_REPO+'.','404');
+ if(r.status===409||r.status===422)throw synErr('Úložiště mezitím změnilo jiné zařízení.','race');
+ if(r.status===429||r.status===403&&(r.headers.get('retry-after')||r.headers.get('x-ratelimit-remaining')==='0'))throw synErr('GitHub teď omezil počet požadavků, zkusím to později.','net');
+ if(r.status===403)throw synErr('Kód nemá právo zápisu. U oprávnění Contents musí být „Read and write“.','auth');
+ throw synErr(`GitHub vrátil chybu ${r.status}, zkusím to později.`,'net');
+}
+const toB64=s=>{const u=new TextEncoder().encode(s);let o='';for(let i=0;i<u.length;i+=8192)o+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(o)};
+const fromB64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const cPath=(f)=>`/repos/${syncCfg().repo}/contents/${f.split('/').map(encodeURIComponent).join('/')}`;
+async function readRemote(){
+ let f;try{f=await gh(cPath(SYNC_FILE))}catch(e){if(e.code!=='404')throw e;await gh('/repos/'+syncCfg().repo);return null}
+ const t=f.encoding==='base64'&&f.content?fromB64(f.content):fromB64((await gh(`/repos/${syncCfg().repo}/git/blobs/${f.sha}`)).content);
+ let d;try{d=JSON.parse(t)}catch(e){}
+ if(!d||d.app!=='studijni-sesit'||!d.lessons)throw synErr('Soubor s pokrokem v úložišti je poškozený, nic jsem nepřepsal.','bad');
+ return {d,sha:f.sha};
+}
+/* ověří kód a najde soukromý repozitář, ke kterému má přístup */
+async function syncFind(token){
+ const list=(await gh('/user/repos?visibility=private&per_page=100',{token})).filter(r=>r.private);
+ const r=list.find(r=>r.name===SYNC_REPO)||(list.length===1?list[0]:null);
+ if(!r)throw synErr(list.length?`Kód má přístup k více repozitářům, ale žádný se nejmenuje ${SYNC_REPO}.`:`Kód je platný, ale nevidí soukromý repozitář ${SYNC_REPO}. Zkontroluj, že je Private a že je v kódu vybraný.`,'404');
+ return r.full_name;
+}
+
+/* ---------- průběh synchronizace ---------- */
+let synRun=null,synAgain=false,synTm=null,synSt={s:'',m:''};
+function synShow(s,m){synSt={s,m};document.querySelectorAll('.synst').forEach(e=>{e.className=e.dataset.full?'synst status'+(s==='err'?' err':''):'synst';e.textContent=synText(e.dataset.full)})}
+const synTime=()=>{const t=LS.get('vs_sync_at',0);return t?new Date(t).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''};
+const synText=full=>!syncCfg()?'':synSt.s==='run'?'☁️ Synchronizuji…':synSt.s==='err'||synSt.s==='wait'?(full?synSt.m:synSt.s==='err'?'⚠️ Synchronizace nefunguje, viz ⚙️':'☁️ Odešle se později'):synTime()?'☁️ Synchronizováno '+synTime():'';
+const synChip=()=>syncCfg()?`<p class="synst" style="font-size:13px" aria-live="polite">${esc(synText())}</p>`:'';
+function syncSoon(ms=6000){if(!syncCfg()||synTm&&ms>=6000)return;clearTimeout(synTm);synTm=setTimeout(()=>{synTm=null;syncNow()},ms)}
+function syncNow(){
+ if(!syncCfg())return Promise.resolve();
+ if(synRun){synAgain=true;return synRun}
+ clearTimeout(synTm);synTm=null;synShow('run','');
+ const job=async()=>{
+  for(let k=0;;k++){try{return await syncOnce()}catch(e){if(e.code!=='race'||k>=4)throw e;await new Promise(r=>setTimeout(r,700*(k+1)+Math.random()*600))}}};
+ synRun=(navigator.locks?navigator.locks.request('vs-sync',job):job()).then(ch=>{LS.set('vs_sync_at',Date.now());synShow('ok','');if(ch&&!syncHold()&&['today','home','folder'].includes(st.view))render()})
+  .catch(e=>{const full=e.name==='QuotaExceededError';synShow(full||['auth','404','bad'].includes(e.code)?'err':'wait',full?'V prohlížeči došlo místo, lekce z druhého zařízení se nevešly. Pokrok v tomto zařízení zůstal beze změny.':e.code?e.message:'Synchronizace se nepovedla ('+(e.message||e)+'), zkusím to později.')})
+  .finally(()=>{synRun=null;if(synAgain){synAgain=false;syncSoon(3000)}});
+ return synRun;
+}
+async function syncOnce(){
+ const dev=LS.get('vs_sync_dev',null)||(()=>{const d=Math.random().toString(36).slice(2,10);strictSet('vs_sync_dev',d);return d})();
+ const cfg=JSON.stringify(syncCfg()),rem=await readRemote(),R=rem?.d||{lessons:{}};
+ let B=LS.get('vs_sync_base',null);const P=LS.get('vs_sync_pend',null);
+ if(P&&R.ops?.[dev]===P.op)B={...P.L,id:R.id,rev:R.rev};            /* minulý zápis prošel, jen nedorazila odpověď */
+ else if(B&&(!rem||B.id!==R.id))B=null;                              /* jiné nebo nově založené úložiště */
+ else if(B&&R.rev<B.rev){if(Date.now()-LS.get('vs_sync_at',0)<120000)throw synErr('Úložiště ještě nevidí poslední změny.','race');B=null}
+ const texts=new Map();let L=collectState(texts);
+ for(const [id,r] of Object.entries(R.lessons)){if(texts.has(r.h)||(L.del[id]||0)>=r.u||(R.del?.[id]||0)>=r.u)continue;
+  const b=B?.lessons?.[id]?.h;if(L.lessons[id]&&b===r.h)continue;
+  const t=await gh(cPath(`lekce/${id}-${r.h}.json`),{raw:true});if(hashStr(t)!==r.h||JSON.parse(t).id!==id)throw synErr('Lekce v úložišti je poškozená, nic jsem nepřepsal.','bad');texts.set(r.h,t)}
+ if(JSON.stringify(syncCfg())!==cfg)return false;
+ L=collectState(texts);
+ let M=mergeState(B,L,R,conflictWith(texts));
+ if(rem&&sameState(M,R))M=R;
+ else{
+  const have=new Set(Object.entries(R.lessons).map(([id,r])=>id+r.h));
+  for(const [id,r] of Object.entries(M.lessons))if(!have.has(id+r.h))
+   try{await gh(cPath(`lekce/${id}-${r.h}.json`),{method:'PUT',body:{message:'Lekce',content:toB64(texts.get(r.h))}})}
+   catch(e){if(e.code!=='race')throw e; /* soubor už existuje (stejný obsah), nebo souběh */
+    await gh(cPath(`lekce/${id}-${r.h}.json`),{raw:true}).catch(x=>{throw x.code==='404'?e:x})}
+  const op=Math.random().toString(36).slice(2,12);
+  M={app:'studijni-sesit',v:1,id:R.id||Math.random().toString(36).slice(2,12),rev:(R.rev||0)+1,ops:{...(R.ops||{}),[dev]:op},...M};
+  strictSet('vs_sync_pend',{op,L});
+  await gh(cPath(SYNC_FILE),{method:'PUT',body:{message:'Pokrok',content:toB64(JSON.stringify(M)),...(rem?{sha:rem.sha}:{})}});
+ }
+ if(JSON.stringify(syncCfg())!==cfg)return false;
+ return applyState(M,L,texts);
+}
+LS.onset=k=>{if(/^vs_(lessons|plans|stats|(srs|qstat|known|best)_)/.test(k))syncSoon()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else if(synTm)syncNow()});
+window.addEventListener('pageshow',e=>{if(e.persisted)syncNow()});
+window.addEventListener('online',()=>syncNow());
+setInterval(()=>{if(document.visibilityState==='visible')syncNow()},60000);
+/* lekce změněné v jiné kartě téhož prohlížeče */
+window.addEventListener('storage',e=>{if(e.key==='vs_lessons'&&e.newValue&&!busy)try{const n=JSON.parse(e.newValue);if(Array.isArray(n)&&!syncHold())lessons.splice(0,lessons.length,...n)}catch(x){}});
+
+/* ---------- nastavení synchronizace ---------- */
+const SYNC_NEWREPO=`https://github.com/new?name=${SYNC_REPO}&visibility=private`;
+const SYNC_NEWTOK='https://github.com/settings/personal-access-tokens/new?name=Studijni+sesit&expires_in=none&contents=write';
+function vSync(){const c=syncCfg();
+ return `<div class="box" style="margin-bottom:16px"><h2>☁️ Synchronizace tabletu a mobilu</h2>
+ ${c?`<p class="hint">Zapnuto. Lekce, plány a pokrok se ukládají do soukromého úložiště <b>${esc(c.repo)}</b> a slučují se s ostatními zařízeními. Klíče pro AI se nepřenášejí.</p>
+ <div class="synst status${synSt.s==='err'?' err':''}" data-full="1" aria-live="polite">${esc(synText(1))}</div>
+ <div class="ctr" style="justify-content:flex-start"><button class="btn" id="synnow">🔄 Synchronizovat teď</button><button class="btn sec" id="syncopy">📋 Zkopírovat kód</button><button class="btn sec" id="synoff">Odpojit toto zařízení</button></div><div id="synstat"></div>`
+ :`<p class="hint">Do všech zařízení vlož stejný kód a pokrok se bude slučovat sám. Nastavuje se jen jednou, s účtem GitHub:</p>
+ <ol class="hint"><li><a href="${SYNC_NEWREPO}" target="_blank" rel="noopener">Založ úložiště</a>: název <b>${SYNC_REPO}</b>, viditelnost <b>Private</b>, tlačítko Create repository.</li>
+ <li><a href="${SYNC_NEWTOK}" target="_blank" rel="noopener">Vytvoř kód</a>: v části Repository access zvol <b>Only select repositories</b> a vyber <b>${SYNC_REPO}</b>. U oprávnění Contents musí být <b>Read and write</b>. Pak Generate token a kód zkopíruj.</li>
+ <li>Kód vlož sem a stejně v každém dalším zařízení. Nikomu dalšímu ho neposílej.</li></ol>
+ <label class="f" for="syntok">Synchronizační kód</label><input type="text" id="syntok" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+ <div class="ctr" style="justify-content:flex-start"><button class="btn" id="synon">Zapnout synchronizaci</button></div><div id="synstat"></div>`}</div>`}
+function bindSync(){
+ const say=(t,err)=>{const e=$('#synstat');if(e){e.className='status'+(err?' err':'');e.textContent=t}};
+ if($('#synon'))$('#synon').onclick=async()=>{const token=$('#syntok').value.replace(/\s/g,'');if(!token)return say('Nejdřív vlož kód.',true);
+  $('#synon').disabled=true;say('Ověřuji kód…');
+  try{const repo=await syncFind(token);strictSet('vs_sync_cfg',{token,repo});if(st.view==='settings')render();await syncNow()}
+  catch(e){say(e.message||'Nepodařilo se.',true);if($('#synon'))$('#synon').disabled=false}};
+ if($('#synnow'))$('#synnow').onclick=()=>syncNow();
+ if($('#syncopy'))$('#syncopy').onclick=async()=>{try{await navigator.clipboard.writeText(syncCfg().token);say('Kód je zkopírovaný. Vlož ho v druhém zařízení do stejného pole v ⚙️.')}catch(e){say('Kopírování prohlížeč nepovolil.',true)}};
+ if($('#synoff'))$('#synoff').onclick=()=>{for(const k of ['cfg','base','pend','at'])localStorage.removeItem('vs_sync_'+k);synSt={s:'',m:''};render();$('#synstat').className='status';$('#synstat').textContent='Odpojeno. Lekce a pokrok v zařízení zůstaly.'};
 }
 
 /* ---------- start ---------- */
@@ -1515,6 +1722,7 @@ async function checkUpdate(){if(!/^https?:/.test(location.protocol)||$('#updbar'
   if(v&&v!==APP_VER){const b=document.createElement('div');b.id='updbar';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:#1e3a8a;color:#fff;padding:12px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)';
    b.innerHTML=`<span>Je k dispozici nová verze aplikace (${esc(v)}).</span><button class="btn" style="background:#fff;color:#1e3a8a">Aktualizovat</button>`;
    b.querySelector('button').onclick=hardReload;document.body.appendChild(b)}}catch(e){}}
+syncNow();
 checkUpdate();setInterval(checkUpdate,5*60*1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 window.addEventListener('pageshow',e=>{if(e.persisted)checkUpdate()});
