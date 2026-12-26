@@ -209,6 +209,20 @@ textarea{min-height:130px;resize:vertical}
 .chn{font-weight:700;margin-bottom:2px}.chf{font-size:17px;margin:2px 0 6px}
 .chs svg{width:100%;height:150px}.chs .err{font-size:12px;color:var(--mut,#64748b)}
 .a4 .chg{grid-template-columns:repeat(3,1fr);gap:10px}.a4 .chc{border-color:#d5deea;border-radius:0;background:#f8fafc;padding:8px 10px}.a4 .chn{color:var(--a);font-size:13px}.a4 .chs svg{height:120px}
+.a4.t1,.a4.t2{line-height:1.5;padding:46px 54px 78px}.a4.t1 .af,.a4.t2 .af{left:54px;right:54px;bottom:30px;padding-top:9px}
+.a4.t1 .ah,.a4.t2 .ah{padding-bottom:9px;margin-bottom:16px}.a4.t1 .ah h1,.a4.t2 .ah h1{font-size:27px}
+.a4.t1 .ab,.a4.t2 .ab{margin-bottom:12px}.a4.t1 h2,.a4.t2 h2{font-size:17.5px;padding-bottom:4px;margin:2px 0 8px}
+.a4.t1 ul>li,.a4.t2 ul>li{margin-bottom:4px}.a4.t1 ul>li:before,.a4.t2 ul>li:before{top:8px}
+.a4.t1 td,.a4.t2 td,.a4.t1 th,.a4.t2 th{padding:5px 10px;line-height:1.42}
+.a4.t1 .fx,.a4.t2 .fx,.a4.t1 .ex,.a4.t2 .ex,.a4.t1 .co,.a4.t2 .co,.a4.t1 .sm,.a4.t2 .sm{padding:8px 16px}.a4.t1 .sm1,.a4.t2 .sm1{line-height:1.5}
+.a4.t1 .tl>div,.a4.t2 .tl>div{padding-bottom:5px}
+.a4.t2{line-height:1.4;padding:38px 46px 66px}.a4.t2 .af{left:46px;right:46px;bottom:24px}.a4.t2 .ab{margin-bottom:9px}.a4.t2 ul>li{margin-bottom:2px}.a4.t2 td,.a4.t2 th{padding:3px 9px}
+.a4.i1 .fig,.a4.i2 .fig{padding:9px 14px 8px}.a4.i1 .fig figcaption,.a4.i2 .fig figcaption{margin-top:5px}
+.a4.i1 .fig svg{max-width:340px;max-height:160px}.a4.i2 .fig svg{max-width:230px;max-height:110px}
+.a4.i1 .chg{grid-template-columns:repeat(4,1fr);gap:7px}.a4.i1 .chs svg{height:84px}
+.a4.i2 .chg{grid-template-columns:repeat(5,1fr);gap:6px}.a4.i2 .chs svg{height:62px}.a4.i1 .chc,.a4.i2 .chc{padding:5px 6px}.a4.i1 .chf,.a4.i2 .chf{margin:1px 0 2px;font-size:15px}
+.pdfbar label{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700}.pdfbar select{width:auto;padding:8px 10px;font-size:15px;min-height:44px}
+.numrow{display:flex;align-items:center;gap:10px;margin:12px 0}.numrow b{flex:1;color:var(--ink)}.numrow input{width:84px;text-align:center;font-size:18px;font-weight:700;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--card)}.numrow .ib{width:46px;height:46px}
 .dlg p{color:var(--mut)}
 .difs{margin:8px 0 4px;font-size:14px}.dif{border-left:3px solid var(--line);padding:4px 10px;margin:6px 0}.dd{color:#b42318;text-decoration:line-through;text-decoration-color:rgba(180,35,24,.4)}.da{color:#067647}
 mark.odh{background:#fff1b8;color:inherit;border-radius:4px;padding:0 3px;box-shadow:inset 0 -2px 0 #e9b949}
@@ -342,7 +356,7 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}this.onset?.(k)}};
-const APP_VER='2026-12-26.1';
+const APP_VER='2026-12-26.2';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich0=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
@@ -361,7 +375,7 @@ function blockHTML([h,b,t,x],i){
  if(t)out.push(`<div class="ab">${take()}<div class="scroll intbl">${tbl(t)}</div></div>`);
  if(Array.isArray(x.formula)&&x.formula.length)out.push(`<div class="ab fx">${take()}${x.formula.map(f=>{const[a,c]=Array.isArray(f)?f:[f,''];return `<div>\\[${esc(a)}\\]${c?`<small>${esc(c)}</small>`:''}</div>`}).join('')}</div>`);
  if(x.example&&x.example.zadani){const e=x.example;out.push(`<div class="ab ex">${take()}<div class="lab">Řešený příklad</div><p>${rich(e.zadani)}</p><ol>${(e.kroky||[]).map((k,j)=>`<li><span class="n">${j+1}</span><span>${rich(k)}</span></li>`).join('')}</ol>${e.vysledek?`<p class="rs"><b>Výsledek:</b> ${rich(e.vysledek)}</p>`:''}</div>`)}
- if(Array.isArray(x.chem)&&x.chem.length)out.push(`<div class="ab chm">${take()}<div class="lab">Vzorce látek</div><div class="chg">${x.chem.map(c=>`<div class="chc"><div class="chn">${esc(c.nazev)}</div><div class="chf" data-sum="${esc(c.sum)}">${c.sum?`\\(\\ce{${esc(c.sum)}}\\)`:''}</div><div class="chs" data-smiles="${esc(c.smiles)}"></div></div>`).join('')}</div></div>`);
+ if(Array.isArray(x.chem)&&x.chem.length)out.push(`<div class="ab chm">${take()}<div class="lab">Vzorce látek</div><div class="chg" data-split>${x.chem.map(c=>`<div class="chc"><div class="chn">${esc(c.nazev)}</div><div class="chf" data-sum="${esc(c.sum)}">${c.sum?`\\(\\ce{${esc(c.sum)}}\\)`:''}</div><div class="chs" data-smiles="${esc(c.smiles)}"></div></div>`).join('')}</div></div>`);
  if(x.callout)out.push(`<div class="ab co">${take()}<div class="lab">Zapamatuj si</div>${rich(x.callout)}</div>`);
  if(head)out.push(`<div class="ab">${head}</div>`);
  return out;
@@ -382,7 +396,7 @@ const bySubj=id=>all().filter(l=>l.subject===id);
 const findL=id=>all().find(l=>l.id===id);
 
 const H=window.claude?.hot;
-let st={view:Object.keys(LS.get('vs_plans',{})).length?'today':'home',subj:null,lid:null,tab:'prehled',form:{subj:'fyz',title:'',notes:'',excl:''},chat:[],chatL:''};
+let st={view:Object.keys(LS.get('vs_plans',{})).length?'today':'home',subj:null,lid:null,tab:'prehled',form:{subj:'fyz',title:'',notes:'',excl:''},chat:[],chatG:[],cat:'uceni',chatL:''};
 let quiz=null,test=null,card=null,photos=[],busy=false,dictOn=false,genAC=null;
 let db=null,uid=null,sample=null,dict=null,dl=null,pdfL=null;
 
@@ -435,7 +449,7 @@ function vLesson(){
  <div class="tabs" role="tablist">${T.map(([k,n])=>`<button role="tab" aria-selected="${st.tab===k}" data-tab="${k}">${n}</button>`).join('')}</div>
  ${body}
  ${st.tab==='prehled'?`<button class="btn askai" data-pdf="${esc(l.id)}">📄 Zápis do PDF (A4)</button>`:''}
- ${lessons.includes(l)?`<div class="ctr" style="justify-content:flex-start;gap:10px;margin-top:10px"><button class="btn sec" data-edai="${esc(l.id)}">✏️ Upravit s AI</button>${l.hist?.length?`<button class="btn sec" data-undo="${esc(l.id)}">↩︎ Vrátit zpět</button>`:''}<button class="btn sec" data-moreq="${esc(l.id)}">➕ Doplnit otázky</button><button class="btn sec" data-plan="${esc(l.id)}">📅 ${getPlans()[l.id]?'Plán · zkouška '+czDate(getPlans()[l.id].exam):'Naplánovat učení'}</button></div><div id="lstat"></div>`:''}
+ ${lessons.includes(l)?`<div class="ctr" style="justify-content:flex-start;gap:10px;margin-top:10px"><button class="btn sec" data-edai="${esc(l.id)}">✏️ Upravit s AI</button>${l.hist?.length?`<button class="btn sec" data-undo="${esc(l.id)}">↩︎ Vrátit zpět</button>`:''}<button class="btn sec" data-moreq="${esc(l.id)}">➕ Doplnit kartičky a otázky</button><button class="btn sec" data-plan="${esc(l.id)}">📅 ${getPlans()[l.id]?'Plán · zkouška '+czDate(getPlans()[l.id].exam):'Naplánovat učení'}</button></div><div id="lstat"></div>`:''}
  <button class="btn sec askai" data-askai="${esc(l.id)}">💬 Poradit se s AI o téhle lekci</button>`;
 }
 
@@ -549,7 +563,7 @@ async function genQA(s,title,part,nC,nQ,existing,o){
 Vrať pouze JSON: {"cards":[["otázka","krátká odpověď"]],"qs":[["otázka","správná","špatná1","špatná2","špatná3"]]}
 - U testových otázek právě jedna správná odpověď, špatné věrohodné a navzájem různé. V kartičkách a otázkách nepoužívej tučné písmo ani značky [? ?].
 - Matematiku a chemické vzorce piš do \\( … \\) (chemie \\(\\ce{…}\\)); v JSONu zdvoj zpětná lomítka.${existing.length?`
-- Tyhle otázky už existují, NEOPAKUJ je ani jejich obměny: ${existing.slice(0,120).join(' | ')}`:''}
+- Tyhle otázky už existují, NEOPAKUJ je ani jejich obměny: ${existing.slice(-300).join(' | ')}`:''}
 Zápis:
 """
 ${sheetText(part).slice(0,40000)}
@@ -568,7 +582,7 @@ function editAI(l){
  let edPh=[];
  w=document.createElement('div');w.id='edai';w.className='dlg';w.style.zIndex=40;w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
  w.innerHTML=`<div class="box rvw"><h2>✏️ Upravit lekci s AI</h2>
-  <p>Napiš, co chceš změnit, třeba „oprav čísla u zástupců halogenderivátů“, „do oddílu 2 přidej, že…“ nebo „přejmenuj nadpis 1 na…“. Můžeš přiložit fotku ze sešitu jako podklad.</p>
+  <p>Napiš, co chceš změnit, třeba „oprav čísla u zástupců halogenderivátů“, „do oddílu 2 přidej, že…“ „přejmenuj nadpis 1 na…“ nebo „zmenši PDF na 3 strany a zmenši obrázky“. Můžeš přiložit fotku ze sešitu jako podklad.</p>
   <div id="edlog"></div>
   <textarea id="edtxt" rows="4" style="width:100%" placeholder="Co mám změnit?"></textarea>
   <div class="ctr" style="justify-content:flex-start;gap:8px;margin-top:8px"><label class="btn sec" for="edph" style="cursor:pointer">📷 Přiložit fotku</label><input type="file" id="edph" accept="image/*" multiple hidden><span id="edphn" class="hint" style="margin:0"></span></div>
@@ -583,14 +597,20 @@ function editAI(l){
  $('#edgo').onclick=async()=>{
   const req=$('#edtxt').value.trim();if(!req||busy)return;busy=true;$('#edgo').disabled=true;
   try{
-   const res=await aiEditLesson(l,req,edPh,st3);
+   const w0=edPh.length?null:pdfWish(req);
+   if(w0?.pure)st3('Přepočítávám stránky PDF…');
+   const res=w0?.pure?{wish:w0,edited:false,diff:''}:await aiEditLesson(l,req,edPh,st3);
    if(res.dotaz){log(`<p><b>Ty:</b> ${esc(req)}<br><b>AI se ptá:</b> ${esc(res.dotaz)}</p>`);st3('AI potřebuje upřesnění, odpověz prosím do pole níž (napiš celý požadavek znovu i s upřesněním).',true)}
    else{
-    (l.hist=l.hist||[]).push(snapLesson(l));if(l.hist.length>8)l.hist.shift();
-    const keep={id:l.id,created:l.created,ai:l.ai,subject:l.subject,svg:l.svg,figure:l.figure,hist:l.hist};
-    for(const k of Object.keys(l))delete l[k];Object.assign(l,res.nl,keep);delete l.unsure;
-    log(`<p><b>Ty:</b> ${esc(req)}<br><b>AI:</b> ${esc(res.popis||'Hotovo.')}</p>${res.diff}`);
-    $('#edtxt').value='';edPh=[];$('#edphn').textContent='';st3('Uloženo ✓ Přehled i PDF jsou aktualizované. Když se ti to nelíbí, klepni na Vrátit zpět.');$('#edundo').disabled=false;
+    const snap=snapLesson(l);
+    if(res.edited){const keep={id:l.id,created:l.created,ai:l.ai,subject:l.subject,svg:l.svg,figure:l.figure,hist:l.hist,...(l.pdf?{pdf:l.pdf}:{})};
+     for(const k of Object.keys(l))delete l[k];Object.assign(l,res.nl,keep);delete l.unsure}
+    let fit=null;if(res.wish){st3('Přepočítávám stránky PDF…');try{fit=await pdfFit(l,res.wish);if(fit.changed)l.pdf=fit.o}catch(e){if(!res.edited)throw{message:'Stránky PDF se nepodařilo přepočítat. Zkus to prosím znovu.'}}}
+    const ch=res.edited||fit?.changed;
+    if(ch){(l.hist=l.hist||[]).push(snap);if(l.hist.length>8)l.hist.shift()}
+    log(`<p><b>Ty:</b> ${esc(req)}<br><b>AI:</b> ${esc([res.popis||(fit?'':'Hotovo.'),fit?.msg].filter(Boolean).join(' '))}</p>${res.diff}`);
+    $('#edtxt').value='';edPh=[];$('#edphn').textContent='';st3(ch?'Uloženo ✓ Přehled i PDF jsou aktualizované. Když se ti to nelíbí, klepni na Vrátit zpět.':'Nic se nezměnilo.');$('#edundo').disabled=!l.hist?.length;
+    if(!ch){busy=false;$('#edgo').disabled=false;return}
     refreshLesson(l);
    }
   }catch(e){st3(e?.message||'Úprava se nepovedla.',true)}
@@ -623,50 +643,77 @@ async function aiEditLesson(l,req,imgs,st3){
 Žák chce tuto úpravu:
 «${req}»
 Postup: 1) Najdi VŠECHNA místa v lekci, kterých se požadavek týká (v nadpisech, odrážkách, tabulkách, vzorcích i chemických látkách). 2) Uprav je. Když měníš látku, změň konzistentně její název v textu, název v chem, sumární vzorec i SMILES (např. lokanty v názvu „1,2-dichlorethan“ ↔ SMILES "ClCCCl"; „čísla u zástupců“ jsou obvykle lokanty v názvech nebo indexy ve vzorcích). 3) Nic jiného neměň, nic nezkracuj a nevymýšlej.
+Vzhled PDF (počet stran, velikost obrázků a písma) sází aplikace sama. Když se požadavek týká vzhledu, NEZKRACUJ kvůli tomu text, ale vrať "sazba":{"stran":číslo|null,"mene_stran":true|false,"obrazky":"mensi"|"vetsi"|null,"pismo":"mensi"|"vetsi"|null,"puvodni":true|false}.
 Formát: oddíl = {"cislo":N,"nadpis":"…","odrazky":["**Pojem:** text"],"tabulka":null|[["záhlaví"],["buňka"]],"doplnky":null|{…}}. Matematiku piš do \\\\( … \\\\), chemii \\\\(\\\\ce{…}\\\\); v JSONu zdvoj zpětná lomítka. Jen **tučné** zvýraznění.
-Vrať pouze JSON: {"popis":"co přesně jsi změnil","oddily":[…jen změněné oddíly CELÉ, se svým číslem…],"nove_oddily":[{"za":N,"oddil":{…}}],"smazat":[čísla oddílů],"pole":{"nazev"|"podtitul"|"tip"|"shrnuti"|"pojmy"|"kartičky"|"otazky": nová celá hodnota}}
+Vrať pouze JSON: {"popis":"co přesně jsi změnil","oddily":[…jen změněné oddíly CELÉ, se svým číslem…],"nove_oddily":[{"za":N,"oddil":{…}}],"smazat":[čísla oddílů],"pole":{"nazev"|"podtitul"|"tip"|"shrnuti"|"pojmy"|"kartičky"|"otazky": nová celá hodnota},"sazba":null|{…}}
 Když opravdu nevíš, co má žák na mysli, vrať {"dotaz":"krátká otázka na žáka"}.
 Lekce:
 ${toAItext(view)}`;
  const toBlock=o=>o&&typeof o==='object'&&!Array.isArray(o)?[o.nadpis||'',Array.isArray(o.odrazky)?o.odrazky:[],o.tabulka||null,o.doplnky||null]:o;
+ /* u žádosti o menší PDF AI nesmí obsah zkrátit, pokud o to žák výslovně nežádá */
+ const asked=pdfWish(req),cut=/\b(smaz|odstran|vynech|zkrat|zkrac|vyhod|zrus|vymaz|strucn)/.test(req.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')),len=x=>JSON.stringify(x??'').length;
  let prompt=base,last=null;
  for(let k=0;k<2;k++){
   const j=await sample.json(prompt,{images:imgs.length?imgs:undefined,first:strong,onProgress:(m,i,n)=>st3(`${k?'Zkouším znovu, důkladněji… ':'Upravuji… '}Model ${mLabel(m)}${i>1?` (pokus ${i}/${n})`:''}`),onText:({text})=>st3(`${k?'Zkouším znovu… ':'Upravuji… '}přijato ${text.length.toLocaleString('cs-CZ')} znaků`)});
-  if(j.dotaz&&!(j.oddily||j.nove_oddily||j.smazat||j.pole))return {dotaz:str0(j.dotaz)};
+  const wish=sazbaWish(j.sazba)||asked;let guard=0;
+  if(j.dotaz&&!wish&&!(j.oddily||j.nove_oddily||j.smazat||j.pole))return {dotaz:str0(j.dotaz)};
   const c=JSON.parse(JSON.stringify(l));delete c.hist;
-  const sh=c.sheet.slice();
-  for(const o of Array.isArray(j.oddily)?j.oddily:[]){const n=+o.cislo,b=toBlock(o);if(sh[n-1]&&Array.isArray(b)&&b[0])sh[n-1]=b}
-  for(const n of (Array.isArray(j.smazat)?j.smazat:[]).map(Number).sort((a,b)=>b-a))if(sh[n-1])sh[n-1]=null;
+  const sh=c.sheet.slice(),keepAll=wish&&!cut,shrunk=(a,b)=>keepAll&&len(b)<len(a)*.95&&++guard;
+  for(const o of Array.isArray(j.oddily)?j.oddily:[]){const n=+o.cislo,b=toBlock(o);if(sh[n-1]&&Array.isArray(b)&&b[0]&&!shrunk(sh[n-1],b))sh[n-1]=b}
+  if(!keepAll)for(const n of (Array.isArray(j.smazat)?j.smazat:[]).map(Number).sort((a,b)=>b-a))if(sh[n-1])sh[n-1]=null;
   for(const o of (Array.isArray(j.nove_oddily)?j.nove_oddily:[]).sort((a,b)=>(b.za||0)-(a.za||0))){const b=toBlock(o.oddil||o.blok);if(Array.isArray(b)&&b[0])sh.splice(Math.max(0,Math.min(sh.length,+o.za||0)),0,b)}
   c.sheet=sh.filter(Boolean);
   const P=j.pole&&typeof j.pole==='object'?j.pole:{},map={nazev:'title',podtitul:'subtitle',tip:'tip',shrnuti:'summary',pojmy:'keyterms','kartičky':'cards',karticky:'cards',otazky:'qs'};
-  for(const [k2,v] of Object.entries(P))if(map[k2]&&v!=null)c[map[k2]]=v;
+  for(const [k2,v] of Object.entries(P))if(map[k2]&&v!=null&&!shrunk(c[map[k2]],v))c[map[k2]]=v;
   const nl=norm({...c,title:c.title,sheet:c.sheet.map(b=>b.map(x=>typeof x==='string'?x.replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'[?$1?]'):x))},{subj:l.subject,title:''});
   if(!nl){last={message:'Úprava by lekci poškodila, proto jsem ji neuložil. Zkus to napsat jinak.'};continue}
   const diff=lessonDiff(l,nl);
-  if(diff.length)return {nl,popis:str0(j.popis),diff:`<div class="difs">${diff.join('')}</div>`};
+  if(diff.length||wish)return {nl,wish,edited:diff.length>0,popis:diff.length?str0(j.popis)+(guard?' (Návrh na zkrácení textu se nepoužil, obsah zůstává celý.)':''):'',diff:`<div class="difs">${diff.join('')}</div>`};
   last={message:'AI ani na druhý pokus nic nezměnila. Napiš prosím konkrétněji, co a kde má být jinak (např. „v oddílu 3 u 1,2-dichlorethanu…“), případně přilož fotku ze sešitu.'};
   prompt=base+`\n\nPOZOR: Tvoje předchozí odpověď lekci vůbec nezměnila („${str0(j.popis||'')}“). Projdi lekci znovu, najdi konkrétní místa, kterých se požadavek týká, a vrať je opravené. Pokud žádné takové místo v lekci není, vrať {"dotaz":"…"} a zeptej se žáka.`;
  }
  throw last;
 }
-async function moreQ(l,btn){
- if(!l||busy)return;if(!anyKey())return alertBox('Pro doplnění otázek nejdřív vlož v Nastavení (⚙️) klíč Google Gemini.');
+const MQMAX=60;
+function moreDlg(l){
+ if(!l||busy)return;if(!anyKey())return alertBox('Pro doplnění kartiček nejdřív vlož v Nastavení (⚙️) klíč Google Gemini.');
+ const p=LS.get('vs_moreq',{c:10,q:10}),w=document.createElement('div');w.className='dlg';w.style.zIndex=42;w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
+ const row=(id,n,v)=>`<div class="numrow"><b>${n}</b><button class="ib" data-stp="-5" data-for="${id}" aria-label="${n}: o 5 méně">−</button><input id="${id}" type="number" inputmode="numeric" min="0" max="${MQMAX}" value="${v}" aria-label="${n}"><button class="ib" data-stp="5" data-for="${id}" aria-label="${n}: o 5 více">+</button></div>`;
+ w.innerHTML=`<div class="box"><h2>➕ Doplnit kartičky</h2><p>Kolik jich má AI přidat? Teď má lekce ${l.cards.length} ${pl(l.cards.length,'kartičku','kartičky','kartiček')} a ${l.qs.length} ${pl(l.qs.length,'otázku','otázky','otázek')}. Najednou jde přidat nejvýš ${MQMAX}.</p>
+  ${row('mqc','Kartičky',p.c)}${row('mqq','Otázky do kvízu a testu',p.q)}
+  <div class="ctr" style="justify-content:flex-end"><button class="btn sec" id="mqx">Zavřít</button><button class="btn" id="mqgo">Přidat</button></div></div>`;
+ document.body.appendChild(w);
+ const val=id=>Math.max(0,Math.min(MQMAX,Math.round(+$('#'+id).value)||0));
+ w.querySelectorAll('[data-stp]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.for);i.value=Math.max(0,Math.min(MQMAX,val(i.id)+ +b.dataset.stp))});
+ $('#mqx').onclick=()=>w.remove();
+ $('#mqgo').onclick=()=>{const c=val('mqc'),q=val('mqq');if(!c&&!q)return;LS.set('vs_moreq',{c,q});w.remove();moreQ(l,c,q)};
+}
+/* přidá přesně nC kartiček a nQ otázek; co AI nedodá nebo zopakuje, se dožádá v dalším kole */
+async function moreQ(l,nC,nQ){
+ if(!l||busy)return;
  const stl=t=>{const e=$('#lstat');if(e){e.className='status';e.textContent=t}};
- busy=true;if(btn)btn.disabled=true;
- const s=S(l.subject),B=Math.ceil(l.sheet.length/3);let addC=0,addQ=0;
+ busy=true;document.querySelectorAll('[data-moreq]').forEach(b=>b.disabled=true);
+ const s=S(l.subject),N=l.sheet.length;let addC=0,addQ=0;
+ const G=Math.max(1,Math.min(N,Math.max(Math.ceil(Math.max(nC,nQ)/8),Math.ceil(sheetText(l.sheet).length/38000))));
+ const parts=Array.from({length:G},(_,i)=>l.sheet.slice(Math.floor(i*N/G),Math.floor((i+1)*N/G)));
  const seen=new Set([...l.qs.map(q=>plain(q[0]).toLowerCase()),...l.cards.map(c=>plain(c[0]).toLowerCase())]);
+ const cnt=()=>`${addC} ${pl(addC,'kartička','kartičky','kartiček')} a ${addQ} ${pl(addQ,'otázka','otázky','otázek')}`;
  try{
-  for(let bi=0;bi<B;bi++){
-   const part=l.sheet.slice(bi*3,bi*3+3),n=Math.max(4,3*part.length);
-   const x=await genQA(s,l.title,part,n,n,[...seen].slice(0,150),{onProgress:()=>stl(`Doplňuji otázky ${bi+1}/${B}…`),onText:({text})=>stl(`Doplňuji otázky ${bi+1}/${B}… přijato ${text.length.toLocaleString('cs-CZ')} znaků`)});
-   for(const c of x.cards)if(Array.isArray(c)&&c[0]&&c[1]){const q=plain(str0(c[0]));if(!seen.has(q.toLowerCase())){seen.add(q.toLowerCase());l.cards.push([q,plain(str0(c[1]))]);addC++}}
-   for(const q of x.qs)if(Array.isArray(q)&&q.length>=5){const v=q.slice(0,5).map(a=>plain(str0(a)));if(v.every(Boolean)&&new Set(v.slice(1)).size===4&&!seen.has(v[0].toLowerCase())){seen.add(v[0].toLowerCase());l.qs.push(v);addQ++}}
-   save();
+  for(let round=0;round<4&&(addC<nC||addQ<nQ);round++){
+   const was=addC+addQ;
+   for(let gi=0;gi<G&&(addC<nC||addQ<nQ);gi++){
+    const ask=need=>need>0?Math.min(20,Math.ceil(need/(G-gi)))+2:0,c0=ask(nC-addC),q0=ask(nQ-addQ),pre=`Přidáno ${addC}/${nC} kartiček a ${addQ}/${nQ} otázek…`;
+    stl(pre);
+    const x=await genQA(s,l.title,parts[gi],c0,q0,[...seen],{onProgress:()=>stl(pre),onText:({text})=>stl(`${pre} přijato ${text.length.toLocaleString('cs-CZ')} znaků`)});
+    for(const c of x.cards)if(addC<nC&&Array.isArray(c)&&c[0]&&c[1]){const q=plain(str0(c[0]));if(q&&!seen.has(q.toLowerCase())){seen.add(q.toLowerCase());l.cards.push([q,plain(str0(c[1]))]);addC++}}
+    for(const q of x.qs)if(addQ<nQ&&Array.isArray(q)&&q.length>=5){const v=q.slice(0,5).map(a=>plain(str0(a)));if(v.every(Boolean)&&new Set(v.slice(1)).size===4&&!seen.has(v[0].toLowerCase())){seen.add(v[0].toLowerCase());l.qs.push(v);addQ++}}
+    save();
+   }
+   if(addC+addQ===was)break;
   }
-  syncUp(l);busy=false;render();
-  stl(`Přidáno ${addC} kartiček a ${addQ} otázek. Lekce má teď ${l.cards.length} kartiček a ${l.qs.length} otázek.`);
- }catch(e){busy=false;save();render();const el=$('#lstat');if(el){el.className='status err';el.textContent=(e?.message||'Nepodařilo se.')+(addC+addQ?` Stihlo se přidat ${addC} kartiček a ${addQ} otázek.`:'')}}
+  if(addC+addQ)syncUp(l);busy=false;render();
+  stl(`Přidáno: ${cnt()}. Lekce má teď ${l.cards.length} ${pl(l.cards.length,'kartičku','kartičky','kartiček')} a ${l.qs.length} ${pl(l.qs.length,'otázku','otázky','otázek')}.${addC<nC||addQ<nQ?' Víc různých už AI z tohoto zápisu nevymyslela.':''}`);
+ }catch(e){busy=false;if(addC+addQ)syncUp(l);render();const el=$('#lstat');if(el){el.className='status err';el.textContent=(e?.message||'Nepodařilo se.')+(addC+addQ?` Stihlo se přidat: ${cnt()}.`:'')}}
 }
 /* ---------- AI tvůrce: generování po částech (plán → oddíly → kartičky a kvíz) ----------
    Každé volání je krátké, takže odpověď nenarazí na limit délky ani časový limit.
@@ -872,28 +919,36 @@ function confirmDlg(text,yes){
 
 /* ---------- AI poradce ---------- */
 const QUICK=['Nechápu, vysvětli mi to jednoduše','Dej mi nápovědu k příkladu','Vyzkoušej mě'];
+/* dvě kategorie s oddělenými rozhovory: Učení (st.chat, k lekci) a Obecné (st.chatG, cokoliv) */
+const isGen=()=>st.cat==='obecne',chatKey=()=>isGen()?'chatG':'chat';
+const nowTxt=()=>{const d=new Date();let z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+ return `${d.toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}, ${d.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})}${z?` (časové pásmo ${z})`:''}`};
 function vAdvisor(){
- return `<div class="hero"><div><h1>💬 AI poradce</h1><p>Zeptej se na cokoli z látky. Poradce napoví, ale nevyřeší všechno za tebe.</p></div>
- ${st.chat.length?'<button class="btn sec" id="clr">Nový rozhovor</button>':''}</div>
- <label class="f" for="lsel" style="margin-top:0">O které lekci se bavíme?</label>
- <select id="lsel"><option value="">Bez lekce (obecná otázka)</option>${SUBJ.map(s=>{const ls=bySubj(s.id);return ls.length?`<optgroup label="${s.em} ${s.n}">${ls.map(l=>`<option value="${esc(l.id)}" ${st.chatL===l.id?'selected':''}>${esc(l.title)}</option>`).join('')}</optgroup>`:''}).join('')}</select>
+ const g=isGen(),has=(st[chatKey()]||[]).length;
+ return `<div class="hero"><div><h1>💬 AI poradce</h1><p>${g?'Zeptej se na cokoliv, nejen na školu.':'Vyber lekci a zeptej se na látku. Poradce napoví, ale nevyřeší všechno za tebe.'}</p></div>
+ ${has?'<button class="btn sec" id="clr">Nový rozhovor</button>':''}</div>
+ <div class="tabs" role="tablist"><button role="tab" aria-selected="${!g}" data-cat="uceni">📚 Učení</button><button role="tab" aria-selected="${g}" data-cat="obecne">🌍 Obecné</button></div>
+ ${g?'':`<label class="f" for="lsel" style="margin-top:0">O které lekci se bavíme?</label>
+ <select id="lsel"><option value="">Bez lekce</option>${SUBJ.map(s=>{const ls=bySubj(s.id);return ls.length?`<optgroup label="${s.em} ${s.n}">${ls.map(l=>`<option value="${esc(l.id)}" ${st.chatL===l.id?'selected':''}>${esc(l.title)}</option>`).join('')}</optgroup>`:''}).join('')}</select>`}
  <div class="chat" id="chat" style="margin-top:14px" aria-live="polite"></div>
- <div class="quick">${QUICK.map(q=>`<button data-qk="${esc(q)}">${q}</button>`).join('')}</div>
- <div class="send"><button class="ib" id="mic" aria-label="Diktovat" hidden>🎤</button><textarea id="cin" placeholder="Napiš otázku nebo příklad…" rows="1"></textarea><button class="ib go" id="csend" aria-label="Odeslat">➤</button></div>
+ ${g?'<div style="height:12px"></div>':`<div class="quick">${QUICK.map(q=>`<button data-qk="${esc(q)}">${q}</button>`).join('')}</div>`}
+ <div class="send"><button class="ib" id="mic" aria-label="Diktovat" hidden>🎤</button><textarea id="cin" placeholder="${g?'Zeptej se na cokoliv…':'Napiš otázku nebo příklad…'}" rows="1"></textarea><button class="ib go" id="csend" aria-label="Odeslat">➤</button></div>
  <p class="hint" id="chint"></p>`;
 }
+const msgHTML=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,6}\s+/gm,'').replace(/^(\s*)[*-]\s+/gm,'$1• ');
 function drawChat(){
- const c=$('#chat');if(!c)return;
- if(!st.chat.length){c.innerHTML=`<div class="msg a">Ahoj! Jsem tvůj poradce. Vyber lekci nahoře, nebo se rovnou na něco zeptej. Můžeš mi i poslat příklad, se kterým si nevíš rady. 🙂</div>`;return}
- c.innerHTML='';st.chat.forEach((m,i)=>{const d=document.createElement('div');d.className='msg '+(m.role==='user'?'u':'a');d.textContent=m.content||'…';
+ const c=$('#chat');if(!c)return;const ch=st[chatKey()]||[];
+ if(!ch.length){c.innerHTML=`<div class="msg a">${isGen()?'Ahoj! Tady se můžeš ptát na cokoliv, třeba kolikátého je, jak něco funguje nebo co znamená nějaké slovo. 🙂':'Ahoj! Jsem tvůj poradce. Vyber lekci nahoře, nebo se rovnou na něco zeptej. Můžeš mi i poslat příklad, se kterým si nevíš rady. 🙂'}</div>`;return}
+ c.innerHTML='';ch.forEach((m,i)=>{const d=document.createElement('div');d.className='msg '+(m.role==='user'?'u':'a');if(m.role==='user')d.textContent=m.content;else d.innerHTML=msgHTML(m.content||'…');
   if(m.role==='assistant'&&m.content&&'speechSynthesis' in window){const b=document.createElement('button');b.className='say';b.textContent='🔊 Přečíst';b.onclick=()=>speak(m.content);d.appendChild(document.createElement('br'));d.appendChild(b)}
   c.appendChild(d)});
  typeset(c);c.scrollTop=c.scrollHeight;
 }
 function bindAdvisor(){
  drawChat();
- $('#lsel').onchange=e=>{st.chatL=e.target.value};
- $('#clr')&&($('#clr').onclick=()=>{st.chat=[];speechSynthesis?.cancel?.();render()});
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{if(dictOn)toggleMic();st.cat=b.dataset.cat;render()});
+ if($('#lsel'))$('#lsel').onchange=e=>{st.chatL=e.target.value};
+ $('#clr')&&($('#clr').onclick=()=>{st[chatKey()]=[];speechSynthesis?.cancel?.();render()});
  const inp=$('#cin');$('#csend').onclick=()=>ask(inp.value);
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(inp.value)}});
  document.querySelectorAll('[data-qk]').forEach(b=>b.onclick=()=>ask(b.dataset.qk));
@@ -906,20 +961,21 @@ async function ask(text){
  text=String(text||'').trim();if(!text||busy)return;
  if(!anyKey()){$('#chint').textContent='Chybí klíč Google Gemini. Vlož ho v Nastavení (⚙️).';return}
  if(dictOn)toggleMic();
- const l=findL(st.chatL);
- st.chat.push({role:'user',content:text});const ai={role:'assistant',content:''};st.chat.push(ai);
+ const gen=isGen(),key=chatKey(),l=gen?null:findL(st.chatL),ch=st[key]=st[key]||[],shown=()=>chatKey()===key&&st[key]===ch;
+ ch.push({role:'user',content:text});const ai={role:'assistant',content:''};ch.push(ai);
  $('#cin').value='';busy=true;drawChat();
- const sys=`Jsi trpělivý doučovatel pro žáka. Pravidla: odpovídej česky, nejvýš 6 vět. Nejdřív dej nápovědu, ne hotové řešení. U výpočtu ukaž jen jeden krok a zeptej se, zda má žák pokračovat sám, nebo chce další krok. Celé řešení dej jen tehdy, když si o ně žák výslovně řekne. Vzorce piš v LaTeXu uvnitř \\( … \\). Když žák chce vyzkoušet, polož mu jednu otázku a počkej na odpověď, pak ji vyhodnoť. Nepoužívej Markdown nadpisy ani tabulky.\n${lessonCtx(l)}`;
- const msgs=st.chat.slice(0,-1).slice(-16).map(m=>({role:m.role,content:m.content}));
+ const now=`Aktuální datum a čas podle zařízení: ${nowTxt()}. Na otázky na datum, den nebo čas odpovídej výhradně podle tohoto údaje.`;
+ const sys=gen?`Jsi všestranný a přátelský pomocník. Odpovídej česky, přímo, věcně správně a srozumitelně na jakoukoli otázku, nejen školní; délku přizpůsob otázce. ${now} Nemáš přístup k internetu: na počasí, čerstvé zprávy, výsledky nebo ceny otevřeně řekni, že aktuální údaj nemáš, a nic si nevymýšlej. Vzorce piš v LaTeXu uvnitř \\( … \\). Nepoužívej Markdown nadpisy ani tabulky.`:`Jsi trpělivý doučovatel pro žáka. Pravidla: odpovídej česky, nejvýš 6 vět. Nejdřív dej nápovědu, ne hotové řešení. U výpočtu ukaž jen jeden krok a zeptej se, zda má žák pokračovat sám, nebo chce další krok. Celé řešení dej jen tehdy, když si o ně žák výslovně řekne. Vzorce piš v LaTeXu uvnitř \\( … \\). Když žák chce vyzkoušet, polož mu jednu otázku a počkej na odpověď, pak ji vyhodnoť. Nepoužívej Markdown nadpisy ani tabulky. ${now}\n${lessonCtx(l)}`;
+ const msgs=ch.slice(0,-1).slice(-16).map(m=>({role:m.role,content:m.content}));
  while(msgs.length&&msgs[0].role!=='user')msgs.shift();
- msgs[0]={role:'user',content:sys+'\n\n---\nŽák píše: '+msgs[0].content};
+ msgs[0]={role:'user',content:sys+'\n\n---\n'+(gen?'Zpráva: ':'Žák píše: ')+msgs[0].content};
  try{
-  const r=await sample(msgs,{modelTier:'default',cache:false,onText:({text})=>{ai.content=text;const c=$('#chat');if(c&&c.lastChild){c.lastChild.textContent=text;c.scrollTop=c.scrollHeight}}});
+  const r=await sample(msgs,{modelTier:'default',cache:false,onText:({text})=>{ai.content=text;const c=$('#chat');if(c&&c.lastChild&&shown()){c.lastChild.innerHTML=msgHTML(text);c.scrollTop=c.scrollHeight}}});
   ai.content=r.text||ai.content||'(bez odpovědi)';
  }catch(e){ai.content=e?.code==='rate_limited'?'Teď jsem trochu přetížený, zkus to prosím za chvilku.':e?.code==='not_granted'?'Bez povolení AI ti bohužel neporadím.':(e?.message||'Něco se pokazilo, zkus to znovu.')}
  busy=false;drawChat();
 }
-function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\\\(|\\\)|\\\[|\\\]/g,' ').replace(/\\cdot/g,' krát ').replace(/\\dfrac|\\frac/g,' zlomek ').replace(/[\\{}^_$]/g,' '));u.lang='cs-CZ';const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('cs'));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\*\*/g,'').replace(/\\\(|\\\)|\\\[|\\\]/g,' ').replace(/\\cdot/g,' krát ').replace(/\\dfrac|\\frac/g,' zlomek ').replace(/[\\{}^_$]/g,' '));u.lang='cs-CZ';const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('cs'));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 function toggleMic(){
  const mic=$('#mic');
  if(dictOn){dict.stop().catch(()=>{});return}
@@ -970,24 +1026,32 @@ function a4Blocks(l){
  if(l.keyterms?.length)out.push(`<div class="ab"><h2><span class="no">${l.sheet.length+1}.</span><span>Přehled pojmů</span></h2><table class="ktt"><thead><tr><th>Pojem</th><th>Co to je</th></tr></thead><tbody data-split>${l.keyterms.map(([t,d])=>`<tr><td>${rich(t)}</td><td>${rich(d)}</td></tr>`).join('')}</tbody></table></div>`);
  return out;
 }
-function a4Page(l,n){const s=S(l.subject);
- const p=document.createElement('div');p.className='a4';
+/* sazba PDF je uložená v lekci: l.pdf={d:hustota 0–4, i:zmenšení obrázků 0–2}. Zmenšuje se tak, že se
+   obsah vysází na větší „papír“ a ten se celý převede na A4; text lekce se přitom nemění. */
+const PDFD=[[1,0,'Normální'],[.92,1,'Menší'],[.86,1,'Malé'],[.81,2,'Drobné'],[.76,2,'Nejmenší']],PDFI=['Normální','Menší','Nejmenší'];
+const clampI=(v,m)=>Math.max(0,Math.min(m,Math.round(+v)||0));
+const pdfOpt=l=>({d:clampI(l.pdf?.d,4),i:clampI(l.pdf?.i,2)});
+const pdfDim=o=>{const s=PDFD[o.d][0],w=Math.round(794/s);return {s:794/w,w,h:Math.round(1123*w/794)}};
+const stran=n=>`${n} ${pl(n,'strana','strany','stran')}`;
+function a4Page(l,n,o){const s=S(l.subject),D=pdfDim(o);
+ const p=document.createElement('div');p.className=`a4 t${PDFD[o.d][1]} i${o.i}`;p.style.width=D.w+'px';p.style.height=D.h+'px';
  const meta=[s.n,l.topic].filter(Boolean).map(esc).join(' · ')+' · Studijní přehled';
  p.innerHTML=(n===1?`<div class="ah"><div><h1>${esc(l.title)}</h1>${l.subtitle?`<p>${esc(l.subtitle)}</p>`:''}</div><div class="am">${meta}</div></div>`:'')+`<div class="abody"></div><div class="af"><span><b>${esc(s.n)} · ${esc(l.title)}</b></span><span class="pn"></span></div>`;
  return p}
-async function pdfPreview(l){
- if(!l)return;pdfL=l;
- const d=$('#dlg');
- d.innerHTML=`<div class="pdfdlg" role="dialog" aria-modal="true" aria-label="Náhled zápisu A4"><div class="pdfbar"><span>Náhled zápisu A4</span>${lessons.includes(l)?`<button class="btn sec" data-edai="${esc(l.id)}">✏️ Upravit s AI</button>`:''}<button class="btn sec" data-pdfx="close">Zavřít</button><button class="btn" data-pdfx="save">⬇️ Stáhnout PDF</button></div><div class="pdfscroll" id="pdfs"><p style="color:#fff">Skládám stránky…</p></div></div>`;
- const box=$('#pdfs');
- const stage=document.createElement('div');stage.style.cssText='position:fixed;left:-10000px;top:0';document.body.appendChild(stage);
+const pdfStage=()=>{const e=document.createElement('div');e.style.cssText='position:fixed;left:-10000px;top:0';document.body.appendChild(e);return e};
+/* bloky lekce se vzorci a strukturami; drahý krok, dělá se jednou a pro každou sazbu se klonují */
+async function pdfBlocks(l,stage){
  if(document.fonts?.ready)await document.fonts.ready;
- const pages=[],M=window.MathJax,LIM=1123-96;
- let pg,body;
- const newPage=()=>{pg=a4Page(l,pages.length+1);stage.appendChild(pg);pages.push(pg);body=pg.querySelector('.abody')};
+ const M=window.MathJax,pg=a4Page(l,1,{d:0,i:0}),body=pg.querySelector('.abody'),out=[];stage.appendChild(pg);
+ for(const h of a4Blocks(l)){const t=document.createElement('div');t.innerHTML=h;const el=t.firstElementChild;
+  body.appendChild(el);await drawChem(el);if(M?.typesetPromise)try{await M.typesetPromise([el])}catch(e){}el.remove();out.push(el)}
+ pg.remove();return out;
+}
+function pdfLayout(l,els,o,stage){
+ const pages=[],H=pdfDim(o).h;let pg,body,LIM;
+ const newPage=()=>{pg=a4Page(l,pages.length+1,o);stage.appendChild(pg);pages.push(pg);body=pg.querySelector('.abody');LIM=H-parseFloat(getComputedStyle(pg).paddingBottom)};
  const fits=el=>el.offsetTop+el.offsetHeight<=LIM;
- const ts=async el=>{if(M?.typesetPromise)try{await M.typesetPromise([el])}catch(e){}};
- async function place(el){
+ function place(el){
   body.appendChild(el);
   if(fits(el))return;
   const sp=el.querySelector('[data-split]'),hasHead=!!el.querySelector('h2,.lab');
@@ -996,21 +1060,76 @@ async function pdfPreview(l){
    const csp=cont.querySelector('[data-split]');csp.innerHTML='';
    while(!fits(el)&&sp.children.length>1)csp.prepend(sp.lastElementChild);
    if(fits(el)&&(sp.children.length>=2||!hasHead)){
-    const lb=cont.querySelector('.lab');if(lb)lb.textContent+=' (pokračování)';
-    newPage();await place(cont);return}
+    const lb=cont.querySelector('.lab');if(lb&&!/\(pokračování\)$/.test(lb.textContent))lb.textContent+=' (pokračování)';
+    newPage();place(cont);return}
    while(csp.firstChild)sp.appendChild(csp.firstChild);
   }
-  if(body.children.length>1){el.remove();newPage();await place(el)}
+  if(body.children.length>1){el.remove();newPage();place(el)}
  }
- newPage();
- for(const h of a4Blocks(l)){const t=document.createElement('div');t.innerHTML=h;const el=t.firstElementChild;
-  body.appendChild(el);await drawChem(el);await ts(el);el.remove();await place(el)}
- /* nadpis nesmí zůstat osamocený na konci stránky */
- pages.forEach((p,i)=>{p.querySelector('.pn').textContent=`Strana ${i+1} z ${pages.length}`});
- box.innerHTML='';
- const k=Math.min(1,(box.clientWidth-24)/794);
- pages.forEach(p=>{const w=document.createElement('div');w.className='pgwrap';w.style.width=794*k+'px';w.style.height=1123*k+'px';p.style.transform=`scale(${k})`;w.appendChild(p);box.appendChild(w)});
- stage.remove();
+ newPage();for(const e of els)place(e.cloneNode(true));
+ pages.forEach((p,i)=>{p.querySelector('.pn').textContent=`Strana ${i+1} z ${pages.length}`;p.remove()});
+ return pages;
+}
+/* přání k sazbě {n:počet stran, rel:o kolik méně, less, img, font:+1 menší/−1 větší, tiny, reset} → nové nastavení a skutečné počty stran */
+async function pdfFit(l,w){
+ const stage=pdfStage();
+ try{
+  const els=await pdfBlocks(l,stage),memo={},cnt=o=>memo[o.d+'-'+o.i]??=pdfLayout(l,els,o,stage).length;
+  const cur=pdfOpt(l),before=cnt(cur),pics=!!l.svg||l.sheet.some(b=>b[3]?.chem?.length),imax=pics?2:0;
+  let o=w.reset?{d:0,i:0}:{...cur},goal=null;
+  if(w.img)o.i=clampI(w.tiny&&w.img>0?2:o.i+w.img,imax);
+  if(w.font)o.d=clampI(w.tiny&&w.font>0?4:o.d+w.font,4);
+  if(w.n||w.rel||w.less){
+   goal=w.n||Math.max(1,w.rel?before-w.rel:Math.min(before-1,Math.ceil(before*.7)));
+   const i0=w.n&&w.n>=before&&!w.img?0:Math.min(imax,Math.max(o.i,1)),d0=w.n?0:o.d;let best=null;
+   find:for(let d=d0;d<5;d++)for(let i=i0;i<=imax;i++){const c={d,i},k=cnt(c);if(!best||k<best.k)best={c,k};if(k<=goal)break find}
+   if(w.n||best.k<before)o=best.c;
+  }
+  const after=cnt(o),changed=o.d!==cur.d||o.i!==cur.i;
+  const how=[o.d!==cur.d?`písmo ${PDFD[o.d][2].toLowerCase()}`:'',pics&&o.i!==cur.i?`obrázky ${PDFI[o.i].toLowerCase()}`:''].filter(Boolean).join(', ');
+  let msg=changed?`PDF: ${before===after?`počet stran se nezměnil (${after})`:`${before} → ${stran(after)}`}${how?` (${how})`:''}. Text zůstal celý.`:goal&&after<=goal?`PDF už má ${stran(after)}, není co zmenšovat.`:`PDF zůstává na ${after===1?'1 straně':after+' stranách'}, v tomhle směru už nastavení víc neumožňuje.`;
+  if(goal&&after>goal)msg+=` Na ${goal===1?'1 stranu':stran(goal)} se celý obsah čitelně nevejde${changed?`, tohle je nejméně, co jde bez zkrácení textu`:''}.`;
+  if(w.img&&!pics)msg+=' Lekce nemá žádné obrázky.';
+  return {o,before,after,changed,msg};
+ }finally{stage.remove()}
+}
+/* rozpozná přání k sazbě přímo z textu; pure = žádost se netýká ničeho jiného, takže není potřeba AI */
+function pdfWish(req){
+ const q=req.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' '),w={};
+ const NUM={jedn:1,dv:2,tr:3,ctyr:4,pet:5,sest:6,sedm:7,osm:8},num=x=>+x||NUM[Object.keys(NUM).find(k=>x.startsWith(k))]||0;
+ const NW='(\\d{1,2}|jedn[aeiou]\\w*|dve|dva|dvou|tri|tremi|trech|ctyri|ctyrech|peti?|sesti?|sedmi?|osmi?)',down='(?:zmens\\w*|mensi\\w*|nejmensi\\w*|zmensen\\w*)',up='(?:zvets\\w*|vetsi\\w*)';
+ for(const m of q.matchAll(new RegExp('(?:\\b(z|ze|o)\\s+)?\\b'+NW+'\\s+(?:a4\\s+)?(?:stran|strank|list)(?!ov)\\w*','g'))){if(m[1]==='o')w.rel=num(m[2]);else if(!m[1])w.n=num(m[2])}
+ const m2=q.match(new RegExp('stran\\w*\\s+na\\s+'+NW+'\\b(?!\\.)'));if(m2&&!w.n)w.n=num(m2[1]);
+ if(w.rel&&/\bvic/.test(q))delete w.rel;
+ const IMG='(?:obraz\\w*|schema\\w*|struktur\\w*)',near=(a,b)=>new RegExp('\\b'+a+'\\s+(?:\\S+\\s+){0,2}?'+b+'|\\b'+b+'\\s+(?:\\S+\\s+){0,2}?'+a+'\\b').test(q);
+ if(near(down,IMG))w.img=1;else if(near(up,IMG))w.img=-1;
+ if(near(down,'(?:pism\\w*|font\\w*)'))w.font=1;else if(near(up,'(?:pism\\w*|font\\w*)'))w.font=-1;
+ if(!w.n&&!w.rel&&(/\bmene\s+(?:\S+\s+)?(stran|strank|list)/.test(q)||/\b(zmens\w*|zhust\w*)\s+(?:\S+\s+){0,2}?(pdf|zapis|dokument|stran)/.test(q)))w.less=true;
+ if(/\b(puvodni|normalni|vychozi)\w*\s+(velikost|pism|obraz|rozlozen|sazb|pdf)/.test(q)){for(const k in w)delete w[k];w.reset=true}
+ if(!Object.keys(w).length)return null;
+ if(/\b(co nejmen|nejmensi|hodne|minimal)/.test(q))w.tiny=true;
+ const OK=/^(\d+|a4|pdf\w*|pede\w*|jedn\w*|zapis\w*|dokument\w*|lekc\w*|soubor\w*|papir\w*|list\w*|stran\w*|zmens\w*|mens\w*|zvets\w*|vets\w*|mene|nejm\w*|nejvic\w*|nejvys\w*|max\w*|minim\w*|obraz\w*|schema\w*|struktur\w*|pism\w*|font\w*|text\w*|velikost\w*|rozlozen\w*|sazb\w*|poct?\w*|informac\w*|obsah\w*|udaj\w*|vse\w*|zanech\w*|nech\w*|ponech\w*|zachov\w*|zustan\w*|neztra\w*|nevynech\w*|nemaz\w*|nesmaz\w*|nezkra\w*|nemen|neubir\w*|nic|bez|ztrat\w*|zhust\w*|vejd\w*|vlez\w*|usporn\w*|stejn\w*|jen\w*|pouze|dv[ae]|dvou|tri|trech|ctyr\w*|peti?|sesti?|sedmi?|osmi?|puvodn\w*|normaln\w*|vychoz\w*|vrat\w*|zpatky|zpet|hodne|trochu|jeste|vic\w*|prosim\w*|chci|chtel\w*|bych|aby|at|ale|a|i|na|o|do|z|ze|v|ve|se|si|to|ten|tu|te|tom|tam|mi|me|mu|je|byl\w*|by|co|k|s|jako|tak\w*|jsou|proste|opravdu|udelej|dej|misto|pak|znamena|celkem|toho|ty|tento|tuto|tohle|cel\w*|klidne|my|moje|mam|ma|mel\w*)$/;
+ w.pure=(q.match(/[a-z0-9]+/g)||[]).every(x=>OK.test(x));
+ return w;
+}
+/* totéž z odpovědi AI (pole „sazba“) */
+function sazbaWish(z){
+ if(!z||typeof z!=='object')return null;const w={},dir=v=>v==='mensi'||v==='menší'?1:v==='vetsi'||v==='větší'?-1:0;
+ if(+z.stran>0)w.n=Math.round(+z.stran);else if(z.mene_stran===true)w.less=true;
+ if(dir(z.obrazky))w.img=dir(z.obrazky);if(dir(z.pismo))w.font=dir(z.pismo);if(z.puvodni===true)w.reset=true;
+ return Object.keys(w).length?w:null;
+}
+let pdfRun=0;
+async function pdfPreview(l){
+ if(!l)return;pdfL=l;const run=++pdfRun,o=pdfOpt(l),pics=!!l.svg||l.sheet.some(b=>b[3]?.chem?.length);
+ const d=$('#dlg'),sel=(k,n,a,v)=>`<label>${n} <select data-pdfo="${k}">${a.map((x,i)=>`<option value="${i}" ${i===v?'selected':''}>${x}</option>`).join('')}</select></label>`;
+ d.innerHTML=`<div class="pdfdlg" role="dialog" aria-modal="true" aria-label="Náhled zápisu A4"><div class="pdfbar"><span>Náhled zápisu A4<span id="pdfn" style="margin:0"></span></span>${sel('d','Písmo',PDFD.map(x=>x[2]),o.d)}${pics?sel('i','Obrázky',PDFI,o.i):''}${lessons.includes(l)?`<button class="btn sec" data-edai="${esc(l.id)}">✏️ Upravit s AI</button>`:''}<button class="btn sec" data-pdfx="close">Zavřít</button><button class="btn" data-pdfx="save">⬇️ Stáhnout PDF</button></div><div class="pdfscroll" id="pdfs"><p style="color:#fff">Skládám stránky…</p></div></div>`;
+ d.querySelectorAll('[data-pdfo]').forEach(x=>x.onchange=()=>{l.pdf={...pdfOpt(l),[x.dataset.pdfo]:+x.value};if(lessons.includes(l))syncUp(l);pdfPreview(l)});
+ const stage=pdfStage();let pages;
+ try{const els=await pdfBlocks(l,stage);if(run!==pdfRun||!$('#pdfs'))return;pages=pdfLayout(l,els,o,stage)}finally{stage.remove()}
+ const box=$('#pdfs');box.innerHTML='';$('#pdfn').textContent=' · '+stran(pages.length);
+ const D=pdfDim(o),k=Math.min(1,(box.clientWidth-24)/794);
+ pages.forEach(p=>{const w=document.createElement('div');w.className='pgwrap';w.style.width=794*k+'px';w.style.height=1123*k+'px';p.style.transform=`scale(${k*D.s})`;w.appendChild(p);box.appendChild(w)});
 }
 async function pdfSave(btn){
  const l=pdfL,pages=[...document.querySelectorAll('#pdfs .a4')];if(!l||!pages.length)return;
@@ -1024,7 +1143,7 @@ async function pdfSave(btn){
   for(let i=0;i<pages.length;i++){
    btn.textContent=`Stránka ${i+1} z ${pages.length}…`;
    const p=pages[i],tr=p.style.transform;p.style.transform='none';
-   const c=await html2canvas(p,{scale:3,backgroundColor:'#ffffff',logging:false,width:794,height:1123,windowWidth:794});
+   const c=await html2canvas(p,{scale:3*794/p.offsetWidth,backgroundColor:'#ffffff',logging:false,width:p.offsetWidth,height:p.offsetHeight,windowWidth:p.offsetWidth});
    p.style.transform=tr;
    if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.94),'JPEG',0,0,210,297,undefined,'FAST');
   }
@@ -1235,11 +1354,11 @@ document.addEventListener('click',e=>{
  if(d.subj)return go({view:'folder',subj:d.subj});
  if(d.lesson)return go({view:'lesson',lid:d.lesson,tab:'prehled'});
  if(d.tab){st.tab=d.tab;quiz=test=card=null;return render()}
- if(d.askai)return go({view:'advisor',chatL:d.askai,chat:st.chatL===d.askai?st.chat:[]});
+ if(d.askai)return go({view:'advisor',cat:'uceni',chatL:d.askai,chat:st.chatL===d.askai?st.chat:[]});
  if(d.pdf)return pdfPreview(findL(d.pdf));
  if(d.edai)return editAI(findL(d.edai));
  if(d.undo)return undoLesson(findL(d.undo));
- if(d.moreq)return moreQ(findL(d.moreq),t);
+ if(d.moreq)return moreDlg(findL(d.moreq));
  if(d.pdfx==='close'){$('#dlg').innerHTML='';return}
  if(d.pdfx==='save')return pdfSave(t);
  if(d.del){const l=findL(d.del);return confirmDlg(`Lekce „${l.title}“ se smaže i s pokrokem v kartičkách a výsledky testů. Vrátit to nepůjde.`,async()=>{const s=l.subject;await delLesson(l.id);go({view:'folder',subj:s})})}
@@ -1707,8 +1826,8 @@ function bindSync(){
 }
 
 /* ---------- start ---------- */
-function start(d){if(d&&d.view){st=Object.assign(st,d);st.chat=(st.chat||[]).filter(m=>m.content)}render()}
-H?.snapshot(()=>({...st,chat:st.chat.filter(m=>m.content)}));
+function start(d){if(d&&d.view){st=Object.assign(st,d);for(const k of ['chat','chatG'])st[k]=(st[k]||[]).filter(m=>m.content)}render()}
+H?.snapshot(()=>({...st,chat:st.chat.filter(m=>m.content),chatG:(st.chatG||[]).filter(m=>m.content)}));
 H?.ready?H.ready(start):start(H?.data);
 
 /* ---------- místní náhrady: Gemini, diktování, stahování ---------- */
