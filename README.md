@@ -15,3 +15,7 @@ Chyby, radar, denní úkoly, záchrana série a poslech jsou popsané u bloku �
 ## Hlas a animace
 
 Poslech čte jeden ze šesti hlasů Gemini (modely `gemini-3.8-flash-tts` a `gemini-3.8-flash-lite-tts`, u obou Google uvádí češtinu) nebo hlas zařízení. Nahrávky se ukládají do IndexedDB `vs_hlas` (nejvýš 250 MB, nejstarší se mažou) a nesynchronizují se. Bez klíče, při vyčerpaném limitu nebo chybě čte hlas zařízení. Animace vypíná `vs_anim` v ⚙️ a systémové omezení pohybu.
+
+## Strukturní vzorce v kartičkách a otázkách
+
+V textu kartičky nebo otázky stojí jako `<smiles>CCO</smiles>`, kreslí je `drawChem()` (SmilesDrawer). `smiMol()` kontroluje platnost zápisu a pozná stejnou látku v různém zápisu, takže v kvízu nejsou dvě správné možnosti. `addStruct()` vytváří kartičky a otázky z látek v přehledu lekce bez AI.

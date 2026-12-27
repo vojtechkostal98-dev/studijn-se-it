@@ -209,6 +209,10 @@ textarea{min-height:130px;resize:vertical}
 .chc{border:1px solid var(--line,#d5deea);border-radius:10px;padding:10px 12px;text-align:center;background:var(--card,#fff)}
 .chn{font-weight:700;margin-bottom:2px}.chf{font-size:17px;margin:2px 0 6px}
 .chs svg{width:100%;height:150px}.chs .err{font-size:12px;color:var(--mut,#64748b)}
+span.chs{display:block;width:100%;max-width:300px;margin:10px auto 0;min-height:120px;background:#fff;border-radius:14px;padding:6px}span.chs svg{display:block;height:130px}span.chs .err{color:#64748b}
+.chc .chs svg{background:#fff;border-radius:8px}.a4 .chc .chs svg{background:none}
+.fc .face:has(.chs){padding:38px 18px 14px;font-size:19px;justify-content:safe center}.fc .chs{min-height:0;margin-top:8px;flex:none}.fc .face .chs svg{height:120px}
+.ans:has(.chs){grid-template-columns:1fr 1fr}.ans button .chs{margin:0 auto}.ans button:has(.chs){padding:8px}.review .chs{margin:6px 0;max-width:180px;min-height:80px}.review .chs svg{height:80px}
 .a4 .chg{grid-template-columns:repeat(3,1fr);gap:10px}.a4 .chc{border-color:#d5deea;border-radius:0;background:#f8fafc;padding:8px 10px}.a4 .chn{color:var(--a);font-size:13px}.a4 .chs svg{height:120px}
 .a4.t1,.a4.t2{line-height:1.5;padding:46px 54px 78px}.a4.t1 .af,.a4.t2 .af{left:54px;right:54px;bottom:30px;padding-top:9px}
 .a4.t1 .ah,.a4.t2 .ah{padding-bottom:9px;margin-bottom:16px}.a4.t1 .ah h1,.a4.t2 .ah h1{font-size:27px}
@@ -387,10 +391,15 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}this.onset?.(k)}};
-const APP_VER='2026-12-27.1';
+const APP_VER='2026-12-27.2';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const rich0=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
+/* strukturní vzorec uvnitř textu: <smiles>CCO</smiles> → místo, do kterého kreslí drawChem() */
+const SM_RE=/<smiles>\s*([^<>\s]+)\s*<\/smiles>/gi;
+const chemTag=h=>h.replace(/&lt;smiles&gt;\s*([^\s]+?)\s*&lt;\/smiles&gt;/gi,'<span class="chs" role="img" aria-label="strukturní vzorec" data-smiles="$1"></span>');
+const qt=t=>chemTag(esc(t));
+const rich0=t=>chemTag(rich1(t));
+const rich1=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
 /* ⟦odhad⟧ = místo, které AI z fotky odhadla a žák ho nepřepsal → jemně podbarvit */
 const rich=t=>{const s=String(t??'');if(!s.includes('⟦'))return rich0(s);
  return rich0(s.replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'\u0001$1\u0002')).replace(/\u0001/g,'<mark class="odh" title="Odhad AI – nečitelné místo v zápisech">').replace(/\u0002/g,'</mark>')};
@@ -504,7 +513,7 @@ function vLesson(){
  <div class="hero"><div><p>${s.em} ${s.n}</p><h1>${esc(l.title)}</h1></div>
  ${l.ai?`<button class="btn sec" data-del="${esc(l.id)}">🗑️ Smazat</button>`:''}</div>
  <div class="tabs" role="tablist">${T.map(([k,n])=>`<button role="tab" aria-selected="${st.tab===k}" data-tab="${k}">${n}</button>`).join('')}</div>
- ${body}
+ ${lessons.includes(l)&&['karticky','kviz'].includes(st.tab)?structBtn(l):''}${body}
  ${st.tab==='prehled'?`<button class="btn askai" data-pdf="${esc(l.id)}">📄 Zápis do PDF (A4)</button>`:''}
  ${lessons.includes(l)?`<div class="ctr" style="justify-content:flex-start;gap:10px;margin-top:10px"><button class="btn sec" data-edai="${esc(l.id)}">✏️ Upravit s AI</button>${l.hist?.length?`<button class="btn sec" data-undo="${esc(l.id)}">↩︎ Vrátit zpět</button>`:''}<button class="btn sec" data-moreq="${esc(l.id)}">➕ Doplnit kartičky a otázky</button><button class="btn sec" data-plan="${esc(l.id)}">📅 ${getPlans()[l.id]?'Plán · zkouška '+czDate(getPlans()[l.id].exam):'Naplánovat učení'}</button></div><div id="lstat"></div>`:''}
  <button class="btn sec askai" data-askai="${esc(l.id)}">💬 Poradit se s AI o téhle lekci</button>`;
@@ -520,8 +529,8 @@ function vCards(l){
  if(card.i>=idx.length)card.i=0;
  const k=idx[card.i],[q,a]=l.cards[k];
  return top+`<button class="fc ${card.flip?'flip':''}" id="fc" aria-label="Otočit kartičku"><div class="in">
-  <div class="face front"><small>Otázka ${card.i+1}/${idx.length} · klepni pro otočení</small>${esc(q)}</div>
-  <div class="face backf"><small>Odpověď</small>${esc(a)}</div></div></button>
+  <div class="face front"><small>Otázka ${card.i+1}/${idx.length} · klepni pro otočení</small>${qt(q)}</div>
+  <div class="face backf"><small>Odpověď</small>${qt(a)}</div></div></button>
   <div class="ctr"><button class="btn bad" data-cards="no" data-k="${k}">Ještě ne</button><button class="btn ok" data-cards="yes" data-k="${k}">Umím ✓</button></div>
   ${known.size?`<div class="ctr"><button class="btn sec" data-cards="reset">Vynulovat „Umím“</button></div>`:''}`;
 }
@@ -532,8 +541,8 @@ function vQuiz(l){
  if(quiz.i>=n)return `<div class="box res"><p>Kvíz hotový</p><div class="big">${quiz.score}/${n}</div><p>${quiz.score===n?'Bez chyby, skvělé!':quiz.score>=n*.7?'Moc pěkné!':'Zkus si znovu projít přehled a kartičky.'}</p><button class="btn" data-quiz="again">Znovu</button></div>`;
  const it=quiz.items[quiz.i];
  return `<div class="bar"><i style="width:${quiz.i/n*100}%"></i></div><div class="box"><div class="meta"><span>Otázka ${quiz.i+1} z ${n}</span><span>Skóre ${quiz.score}</span></div>
- <div class="q">${esc(it.q)}</div><div class="ans">${it.opts.map((o,j)=>{let c='';if(quiz.pick!=null){if(o===it.ok)c='good';else if(j===quiz.pick)c='wrong'}
-  return `<button class="${c}" data-qa="${j}" ${quiz.pick!=null?'disabled':''}>${esc(o)}</button>`}).join('')}</div>
+ <div class="q">${qt(it.q)}</div><div class="ans">${it.opts.map((o,j)=>{let c='';if(quiz.pick!=null){if(o===it.ok)c='good';else if(j===quiz.pick)c='wrong'}
+  return `<button class="${c}" data-qa="${j}" ${quiz.pick!=null?'disabled':''}>${qt(o)}</button>`}).join('')}</div>
  ${quiz.pick!=null?`<div class="ctr"><button class="btn" data-quiz="next">${quiz.i+1<n?'Další otázka →':'Zobrazit skóre'}</button></div>`:''}</div>`;
 }
 
@@ -545,10 +554,10 @@ function vTest(l){
  if(test.done){const ok=test.items.filter((it,i)=>it.opts[test.ans[i]]===it.ok).length,p=Math.round(ok/n*100);
   return `<div class="box res"><p>Výsledek testu</p><div class="big">${p} %</div><div class="grade">${grade(p)}</div><p>${ok} z ${n} správně${test.newBest?' · 🏆 nový nejlepší výsledek!':''}</p>
   <button class="btn" data-test="start">Zkusit znovu</button>
-  <div class="review">${test.items.map((it,i)=>{const g=it.opts[test.ans[i]]===it.ok;return `<div class="${g?'g':'w'}">${g?'✓':'✗'} ${esc(it.q)}<br><b>${esc(it.ok)}</b>${g?'':` (tvoje: ${esc(it.opts[test.ans[i]]??'—')})`}</div>`}).join('')}</div></div>`}
+  <div class="review">${test.items.map((it,i)=>{const g=it.opts[test.ans[i]]===it.ok;return `<div class="${g?'g':'w'}">${g?'✓':'✗'} ${qt(it.q)}<br><b>${qt(it.ok)}</b>${g?'':` (tvoje: ${qt(it.opts[test.ans[i]]??'—')})`}</div>`}).join('')}</div></div>`}
  const it=test.items[test.i],a=test.ans[test.i];
  return `<div class="bar"><i style="width:${test.i/n*100}%"></i></div><div class="box"><div class="meta"><span>Otázka ${test.i+1} z ${n}</span></div>
- <div class="q">${esc(it.q)}</div><div class="ans">${it.opts.map((o,j)=>`<button class="${a===j?'sel':''}" data-ta="${j}">${esc(o)}</button>`).join('')}</div>
+ <div class="q">${qt(it.q)}</div><div class="ans">${it.opts.map((o,j)=>`<button class="${a===j?'sel':''}" data-ta="${j}">${qt(o)}</button>`).join('')}</div>
  <div class="ctr">${test.i?'<button class="btn sec" data-test="prev">← Zpět</button>':''}<button class="btn" data-test="next" ${a==null?'disabled':''}>${test.i+1<n?'Další →':'Vyhodnotit'}</button></div></div>`;
 }
 
@@ -613,19 +622,21 @@ function reviewUnsure(l){
    delete l.unsure;d.innerHTML='';res(true)};
  });
 }
-const sheetText=sh=>sh.map(b=>[unmark(b[0]),...(Array.isArray(b[1])?b[1].map(unmark):[]),...(Array.isArray(b[2])?b[2].map(r=>Array.isArray(r)?r.map(unmark).join(' | '):''):[]),...(b[3]?.formula||[]).map(f=>'vzorec: '+f[0]),...(b[3]?.chem||[]).map(c=>'látka: '+c.nazev+' '+c.sum)].join('\n')).join('\n\n');
+const sheetText=sh=>sh.map(b=>[unmark(b[0]),...(Array.isArray(b[1])?b[1].map(unmark):[]),...(Array.isArray(b[2])?b[2].map(r=>Array.isArray(r)?r.map(unmark).join(' | '):''):[]),...(b[3]?.formula||[]).map(f=>'vzorec: '+(Array.isArray(f)?f[0]:f)),...(b[3]?.chem||[]).map(c=>`látka: ${unmark(c.nazev)} ${c.sum||c.sumarni||''}${c.smiles?` <smiles>${c.smiles}</smiles>`:''}`)].join('\n')).join('\n\n');
+const SMRULE='- Strukturní vzorec piš výhradně jako <smiles>…</smiles> s platným zápisem SMILES bez mezer, např. „Jak se jmenuje tato látka? <smiles>CCO</smiles>“; aplikace ho sama nakreslí. Může stát v otázce, v odpovědi i jako celá možnost v kvízu. Nikdy nepoužívej \\\\chemfig ani kreslení vzorců z textových znaků.';
 /* kartičky a testové otázky k části zápisu; existující otázky se neopakují */
 async function genQA(s,title,part,nC,nQ,existing,o){
  const qp=`Tady je část studijního zápisu z předmětu ${s.n} („${title}“). Vytvoř k ní ${nC} kartiček a ${nQ} testových otázek. Čerpej jen z tohoto textu, pokryj rovnoměrně všechny jeho části (pojmy, vzorce, data, souvislosti, výpočty).
 Vrať pouze JSON: {"cards":[["otázka","krátká odpověď"]],"qs":[["otázka","správná","špatná1","špatná2","špatná3"]]}
 - U testových otázek právě jedna správná odpověď, špatné věrohodné a navzájem různé. V kartičkách a otázkách nepoužívej tučné písmo ani značky [? ?].
-- Matematiku a chemické vzorce piš do \\( … \\) (chemie \\(\\ce{…}\\)); v JSONu zdvoj zpětná lomítka.${existing.length?`
+- Matematiku a chemické vzorce piš do \\( … \\) (chemie \\(\\ce{…}\\)); v JSONu zdvoj zpětná lomítka.
+${SMRULE}${part.some(b=>b[3]?.chem?.some?.(c=>c?.smiles))?' V zápisu u látek jsou, proto je použij přibližně ve třetině kartiček a otázek (poznat látku podle vzorce, vybrat správný strukturní vzorec, určit funkční skupinu). V kartičkách a správných odpovědích smí být jen vzorce opsané ze zápisu, u špatných odpovědí i jiné skutečné látky.':''}${existing.length?`
 - Tyhle otázky už existují, NEOPAKUJ je ani jejich obměny: ${existing.slice(-300).join(' | ')}`:''}
 Zápis:
 """
 ${sheetText(part).slice(0,40000)}
 """`;
- let last;for(let k=0;k<2;k++){try{const j=await sample.json(qp,o);if(Array.isArray(j.cards)||Array.isArray(j.qs))return {cards:Array.isArray(j.cards)?j.cards:[],qs:Array.isArray(j.qs)?j.qs:[]}}catch(e){if(e.code==='cancelled')throw e;last=e}}
+ let last;for(let k=0;k<2;k++){try{const j=await sample.json(qp,o);if(Array.isArray(j.cards)||Array.isArray(j.qs))return qaCheck(j,part)}catch(e){if(e.code==='cancelled')throw e;last=e}}
  throw last||{message:'AI nevrátila otázky.'};
 }
 /* ---------- úpravy hotové lekce s AI, historie verzí, doplnění otázek ---------- */
@@ -702,6 +713,8 @@ async function aiEditLesson(l,req,imgs,st3){
 Postup: 1) Najdi VŠECHNA místa v lekci, kterých se požadavek týká (v nadpisech, odrážkách, tabulkách, vzorcích i chemických látkách). 2) Uprav je. Když měníš látku, změň konzistentně její název v textu, název v chem, sumární vzorec i SMILES (např. lokanty v názvu „1,2-dichlorethan“ ↔ SMILES "ClCCCl"; „čísla u zástupců“ jsou obvykle lokanty v názvech nebo indexy ve vzorcích). 3) Nic jiného neměň, nic nezkracuj a nevymýšlej.
 Vzhled PDF (počet stran, velikost obrázků a písma) sází aplikace sama. Když se požadavek týká vzhledu, NEZKRACUJ kvůli tomu text, ale vrať "sazba":{"stran":číslo|null,"mene_stran":true|false,"obrazky":"mensi"|"vetsi"|null,"pismo":"mensi"|"vetsi"|null,"puvodni":true|false}.
 Formát: oddíl = {"cislo":N,"nadpis":"…","odrazky":["**Pojem:** text"],"tabulka":null|[["záhlaví"],["buňka"]],"doplnky":null|{…}}. Matematiku piš do \\\\( … \\\\), chemii \\\\(\\\\ce{…}\\\\); v JSONu zdvoj zpětná lomítka. Jen **tučné** zvýraznění.
+Tvar kartiček: [["otázka","odpověď"]], otázek: [["otázka","správná","špatná1","špatná2","špatná3"]].
+${SMRULE} Tento zápis patří jen do kartiček a otázek; v oddílech patří struktura do doplňku chem.
 Vrať pouze JSON: {"popis":"co přesně jsi změnil","oddily":[…jen změněné oddíly CELÉ, se svým číslem…],"nove_oddily":[{"za":N,"oddil":{…}}],"smazat":[čísla oddílů],"pole":{"nazev"|"podtitul"|"tip"|"shrnuti"|"pojmy"|"kartičky"|"otazky": nová celá hodnota},"sazba":null|{…}}
 Když opravdu nevíš, co má žák na mysli, vrať {"dotaz":"krátká otázka na žáka"}.
 Lekce:
@@ -753,7 +766,7 @@ async function moreQ(l,nC,nQ){
  const s=S(l.subject),N=l.sheet.length;let addC=0,addQ=0;
  const G=Math.max(1,Math.min(N,Math.max(Math.ceil(Math.max(nC,nQ)/8),Math.ceil(sheetText(l.sheet).length/38000))));
  const parts=Array.from({length:G},(_,i)=>l.sheet.slice(Math.floor(i*N/G),Math.floor((i+1)*N/G)));
- const seen=new Set([...l.qs.map(q=>plain(q[0]).toLowerCase()),...l.cards.map(c=>plain(c[0]).toLowerCase())]);
+ const seen=new Set([...l.qs.map(q=>kTxt(q[0])),...l.cards.map(c=>kTxt(c[0]))]);
  const cnt=()=>`${addC} ${pl(addC,'kartička','kartičky','kartiček')} a ${addQ} ${pl(addQ,'otázka','otázky','otázek')}`;
  try{
   for(let round=0;round<4&&(addC<nC||addQ<nQ);round++){
@@ -762,8 +775,8 @@ async function moreQ(l,nC,nQ){
     const ask=need=>need>0?Math.min(20,Math.ceil(need/(G-gi)))+2:0,c0=ask(nC-addC),q0=ask(nQ-addQ),pre=`Přidáno ${addC}/${nC} kartiček a ${addQ}/${nQ} otázek…`;
     stl(pre);
     const x=await genQA(s,l.title,parts[gi],c0,q0,[...seen],{onProgress:()=>stl(pre),onText:({text})=>stl(`${pre} přijato ${text.length.toLocaleString('cs-CZ')} znaků`)});
-    for(const c of x.cards)if(addC<nC&&Array.isArray(c)&&c[0]&&c[1]){const q=plain(str0(c[0]));if(q&&!seen.has(q.toLowerCase())){seen.add(q.toLowerCase());l.cards.push([q,plain(str0(c[1]))]);addC++}}
-    for(const q of x.qs)if(addQ<nQ&&Array.isArray(q)&&q.length>=5){const v=q.slice(0,5).map(a=>plain(str0(a)));if(v.every(Boolean)&&new Set(v.slice(1)).size===4&&!seen.has(v[0].toLowerCase())){seen.add(v[0].toLowerCase());l.qs.push(v);addQ++}}
+    for(const c of x.cards)if(addC<nC&&Array.isArray(c)&&c[0]&&c[1]){const q=plain(str0(c[0]));if(q&&!seen.has(kTxt(q))){seen.add(kTxt(q));l.cards.push([q,plain(str0(c[1]))]);addC++}}
+    for(const q of x.qs)if(addQ<nQ&&Array.isArray(q)&&q.length>=5){const v=q.slice(0,5).map(a=>plain(str0(a)));if(v.every(Boolean)&&new Set(v.slice(1)).size===4&&!seen.has(kTxt(v[0]))){seen.add(kTxt(v[0]));l.qs.push(v);addQ++}}
     save();
    }
    if(addC+addQ===was)break;
@@ -892,7 +905,7 @@ ${txt.slice(0,80000)}
   status('Lekce je hotová. Zkontroluj prosím nejasná místa.',false);
   const ok=await reviewUnsure(l);
   if(!ok){busy=false;genAC=null;const b=$('#gen');if(b)b.disabled=false;{const c=$('#gcancel');if(c)c.style.display="none"}status('Lekce nebyla uložena. Rozpracovaná verze zůstala, klepnutím na Vytvořit lekci ji dokončíš.',true);return}
-  lessons.push(l);save();syncUp(l);LS.set('vs_draft',null);
+  addStruct(l);lessons.push(l);save();syncUp(l);LS.set('vs_draft',null);
   photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];st.form={subj:f.subj,title:'',notes:'',excl:''};
   busy=false;genAC=null;go({view:'lesson',lid:l.id,subj:l.subject,tab:'prehled'});setTimeout(()=>planDlg(l,true),400);
  }catch(e){busy=false;genAC=null;const b=$('#gen');if(b)b.disabled=false;{const c=$('#gcancel');if(c)c.style.display="none"}
@@ -902,7 +915,10 @@ ${txt.slice(0,80000)}
 }
 /* úklid textu z AI: žádné syrové značky, neuzavřené závorky ani zbytky JSONu */
 function cleanAI(t){
- let x=String(t??'');
+ const sm=[],x0=String(t??'').replace(/\\*[(\[]\s*(<smiles>[^<>]*<\/smiles>)\s*\\+[)\]]|\$(<smiles>[^<>]*<\/smiles>)\$/gi,'$1$2').replace(/<smiles>\s*([^<>]*?)\s*<\/smiles>/gi,(_,v)=>{sm.push(`<smiles>${v.replace(/\s+/g,'')}</smiles>`);return `\u0003${sm.length-1}\u0004`});
+ return cleanTxt(x0).replace(/\u0003(\d+)\u0004/g,(_,i)=>sm[i]);
+}
+function cleanTxt(x){
  x=x.replace(/\[\?\]/g,'⟦…⟧').replace(/\[\?\s*([^\[\]]*?)\s*\?\]/g,'⟦$1⟧');
  x=x.replace(/\s*(?:[()\[\]{}§|\/]\s*){3,}/g,m=>/^\s*(\[()\[\]]\s*){1,2}$/.test(m)||!/[\]}§]|\)\s*\)|\(\s*\(/.test(m)?m:' '); // shluky závorek „(§))]]]))“
  x=x.replace(/\\\\(?=[()\[\]])/g,'\\');                      // \\( → \(
@@ -937,8 +953,8 @@ function norm(r,f){
   if(str(x.callout))o.callout=str(x.callout);
   return Object.keys(o).length?o:null};
  const sheet=(Array.isArray(r.sheet)?r.sheet:[]).filter(b=>Array.isArray(b)&&b.length>=2).map(([h,b,t,x])=>{const B=[str(h).replace(/^\d+[.)]\s*/,''),(Array.isArray(b)?b:b?[b]:[]).map(str).filter(Boolean),tb(t),ext(x)];if(!B[3]){B.length=B[2]?3:2}return B}).filter(b=>b[0]&&(b[1].length||b[2]||b[3]));
- const cards=pairs(r.cards);
- const qs=(Array.isArray(r.qs)?r.qs:[]).filter(q=>Array.isArray(q)&&q.length>=5).map(q=>q.slice(0,5).map(str)).filter(q=>q.every(Boolean)&&new Set(q.slice(1)).size===4);
+ const cards=pairs(r.cards).filter(smOK);
+ const qs=(Array.isArray(r.qs)?r.qs:[]).filter(q=>Array.isArray(q)&&q.length>=5).map(q=>q.slice(0,5).map(str)).filter(q=>q.every(Boolean)&&new Set(q.slice(1)).size===4&&smOK(q)&&optsDiffer(q));
  if(!sheet.length||!cards.length||qs.length<2)return null;
  const svg=raw(r.svg);
  return {id:'ai-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),subject:f.subj,ai:true,created:Date.now(),
@@ -1154,26 +1170,104 @@ function formulaCounts(f){ // "Ca(OH)2·5H2O" → {Ca:1,O:7,H:12}
   for(const e in st[0])tot[e]=(tot[e]||0)+st[0][e]*mul}
  return tot}
 const sameCounts=(a,b)=>{const k=new Set([...Object.keys(a),...Object.keys(b)]);for(const e of k)if((a[e]||0)!==(b[e]||0))return false;return k.size>0};
+/* ---------- strukturní vzorce v kartičkách, kvízu a testu ----------
+   V textu stojí jako <smiles>…</smiles>. smiMol() SMILES přečte a ověří vaznost, otisk h je stejný pro různé zápisy
+   téže látky (CCO = OCC, benzen s Kekulého i aromatickým zápisem), takže v kvízu nemohou být dvě správné možnosti. */
+const SMV={B:[3],C:[4],N:[3,5],O:[2],P:[3,5],S:[2,4,6],F:[1],Cl:[1],Br:[1],I:[1]},SMC=new Map();
+function smiMol(s){if(!SMC.has(s))SMC.set(s,smiParse(s));return SMC.get(s)}
+function smiParse(s){
+ const T=/(\[[^\[\]]+\])|(Br|Cl|[BCNOPSFI])|([bcnops])|([-=#:\/\\])|(\.)|(\()|(\))|(%\d\d|\d)/y,A=[],st=[],ring={};let prev=-1,ord=0,i=0;
+ const bond=(a,b,o)=>{if(a===b||A[a].nb.some(n=>n[0]===b))return false;A[a].nb.push([b,o]);A[b].nb.push([a,o]);return true};
+ const add=a=>{a.nb=[];A.push(a);const k=A.length-1;if(prev>=0)bond(prev,k,ord||1);prev=k;ord=0};
+ while(i<s.length){T.lastIndex=i;const m=T.exec(s);if(!m)return null;i=T.lastIndex;
+  if(m[1]){const b=m[1].match(/^\[\d*(se|as|[bcnops]|[A-Z][a-z]?)@{0,2}(H\d*)?(\+\d+|-\d+|\++|-+)?\]$/);if(!b)return null;const q=b[3]||'';
+   add({el:b[1][0].toUpperCase()+b[1].slice(1),ar:/^[a-z]/.test(b[1]),h:b[2]?+(b[2].slice(1)||1):0,q:q?(q[0]==='-'?-1:1)*(/\d/.test(q)?+q.slice(1):q.length):0,br:true})}
+  else if(m[2])add({el:m[2],ar:false,q:0});
+  else if(m[3])add({el:m[3].toUpperCase(),ar:true,q:0});
+  else if(m[4]){if(prev<0||ord)return null;ord=m[4]==='='?2:m[4]==='#'?3:1}
+  else if(m[5]){if(ord||st.length)return null;prev=-1}
+  else if(m[6]){if(prev<0||ord)return null;st.push(prev)}
+  else if(m[7]){if(!st.length||ord)return null;prev=st.pop()}
+  else{const k=m[8].replace('%','');if(prev<0)return null;if(ring[k]){const [a,o]=ring[k];delete ring[k];if(!bond(a,prev,Math.max(o,ord)||1))return null}else ring[k]=[prev,ord];ord=0}
+ }
+ if(!A.length||ord||st.length||Object.keys(ring).length)return null;
+ const cnt={};
+ for(const a of A){if(!a.br){let sum=a.nb.reduce((x,n)=>x+n[1],0);const V=SMV[a.el];if(a.ar&&sum<V[0])sum++;const v=V.find(x=>x>=sum);if(v==null)return null;a.h=v-sum}
+  cnt[a.el]=(cnt[a.el]||0)+1;if(a.h)cnt.H=(cnt.H||0)+a.h}
+ let L=A.map(a=>a.el+a.h+'q'+a.q);
+ for(let k=0;k<Math.min(A.length,24);k++)L=A.map((a,j)=>String(hashStr(L[j]+'|'+a.nb.map(n=>L[n[0]]).sort().join())));
+ /* cis/trans: pořadí lomítek bez ohledu na celkové převrácení; v závorkách se význam mění, tam se nerozlišuje */
+ let z=/\([\/\\]/.test(s)?'':(s.match(/[\/\\]/g)||[]).join('');if(z[0]==='\\')z=z.replace(/./g,c=>c==='/'?'\\':'/');
+ return {n:A.length,cnt,h:L.sort().join(),z,parts:s.split('.').length};
+}
+const sameMol=(a,b)=>{const x=smiMol(a),y=smiMol(b);return !!x&&!!y&&x.h===y.h&&(!x.z||!y.z||x.z===y.z)};
+const smAll=t=>[...String(t??'').matchAll(SM_RE)].map(m=>m[1]);
+/* všechny vzorce v kartičce či otázce jdou nakreslit a nezůstal v ní jiný zápis struktury */
+const smOK=a=>a.every(t=>!/\\chemfig/.test(t)&&!/<\/?smiles>/i.test(String(t).replace(SM_RE,''))&&smAll(t).every(x=>smiMol(x)));
+const optsDiffer=q=>{const o=q.slice(1,5).map(t=>smAll(t).length===1&&!String(t).replace(SM_RE,'').trim()?smAll(t)[0]:null);return !o.some((a,i)=>a&&o.some((b,j)=>j>i&&b&&sameMol(a,b)))};
+/* z odpovědi AI projdou jen kartičky a otázky, jejichž správné vzorce jsou v zápisu */
+function qaCheck(j,part){
+ const S0=part.flatMap(b=>Array.isArray(b[3]?.chem)?b[3].chem:[]).map(c=>String(c?.smiles||'').replace(/\s+/g,'')).filter(Boolean);
+ const cl=a=>a.map(str0),known=t=>smAll(t).every(x=>S0.some(y=>sameMol(x,y)));
+ return {cards:(Array.isArray(j.cards)?j.cards:[]).filter(Array.isArray).map(cl).filter(c=>smOK(c)&&c.every(known)),
+  qs:(Array.isArray(j.qs)?j.qs:[]).filter(Array.isArray).map(cl).filter(q=>smOK(q)&&known(q[0])&&known(q[1])&&optsDiffer(q))};
+}
+const CHPOOL=[['ethan','CC'],['propan','CCC'],['butan','CCCC'],['ethen','C=C'],['propen','CC=C'],['ethyn','C#C'],['benzen','c1ccccc1'],['cyklohexan','C1CCCCC1'],['chlormethan','CCl'],['chlorethan','CCCl'],['methanol','CO'],['ethanol','CCO'],['dimethylether','COC'],['ethanal','CC=O'],['aceton','CC(=O)C'],['kyselina octová','CC(=O)O'],['methylamin','CN']];
+/* látky z přehledu lekce, u kterých má strukturní vzorec smysl a souhlasí se sumárním */
+function lesChem(l){
+ const o=[];
+ for(const b of l.sheet)for(const c of b[3]?.chem||[]){const m=c.smiles&&smiMol(c.smiles),n=plain(c.nazev).trim();
+  if(!m||!n||m.n<2||m.parts>1||c.sum&&!sameCounts(formulaCounts(c.sum),m.cnt)||o.some(x=>sameMol(x.smi,c.smiles)||x.n.toLowerCase()===n.toLowerCase()))continue;
+  o.push({n,smi:c.smiles,sum:c.sum,m})}
+ return o;
+}
+const structLeft=l=>{const used=[...l.cards.flat(),...l.qs.flatMap(q=>q.slice(0,2))].flatMap(smAll);return lesChem(l).filter(x=>!used.some(u=>sameMol(u,x.smi)))};
+/* bez AI, přímo z látek v přehledu: ke každé látce dvě kartičky a jedna otázka, najednou nejvýš 12 látek */
+const STR_N=12;
+function addStruct(l){
+ const its=structLeft(l).slice(0,STR_N),T=x=>`<smiles>${x}</smiles>`,pool=[...lesChem(l),...CHPOOL.map(([n,smi])=>({n,smi,m:smiMol(smi)}))];
+ const far=(a,b)=>[...new Set([...Object.keys(a.cnt),...Object.keys(b.cnt)])].reduce((s,e)=>s+Math.abs((a.cnt[e]||0)-(b.cnt[e]||0))*(e==='H'?.3:1),0);
+ its.forEach((x,i)=>{
+  l.cards.push([`Jak se jmenuje látka s tímto strukturním vzorcem? ${T(x.smi)}`,x.n+(x.sum?` \\(\\ce{${x.sum}}\\)`:'')],[`Nakresli strukturní vzorec látky: ${x.n}`,T(x.smi)]);
+  const w=[];for(const y of pool.slice().sort((a,b)=>far(a.m,x.m)-far(b.m,x.m)))if(w.length<5&&![x,...w].some(z=>sameMol(z.smi,y.smi)||z.n.toLowerCase()===y.n.toLowerCase()))w.push(y);
+  const bad=shuffle(w).slice(0,3);if(bad.length<3)return;
+  l.qs.push(i%2?[`Jak se jmenuje látka s tímto strukturním vzorcem? ${T(x.smi)}`,x.n,...bad.map(y=>y.n)]:[`Který strukturní vzorec má ${x.n}?`,T(x.smi),...bad.map(y=>T(y.smi))])});
+ return its.length;
+}
+function structBtn(l){const n=structLeft(l).length;return n?`<button class="btn sec askai" style="margin:0 0 14px" data-struct="${esc(l.id)}">🧪 Přidat strukturní vzorce (${pocet(n,'látka','látky','látek')})</button>`:''}
+function structGo(l){
+ if(!l||busy)return;const c=l.cards.length,q=l.qs.length;if(!addStruct(l))return;
+ save();syncUp(l);quiz=test=card=null;render();
+ const a=l.cards.length-c,b=l.qs.length-q;toast(`🧪 Přidáno: ${pocet(a,'kartička','kartičky','kartiček')} a ${pocet(b,'otázka','otázky','otázek')} se strukturními vzorci`);
+}
+/* hotové kresby se pamatují, aby vzorce při odpovědi v kvízu neproblikávaly */
+const CHC=new Map();let chN=0;
 async function drawChem(root){
  const els=[...(root||document).querySelectorAll('.chs[data-smiles]:not([data-done])')];if(!els.length)return;
  try{await loadJs('https://cdn.jsdelivr.net/npm/smiles-drawer@2.4.2/dist/smiles-drawer.min.js')}catch(e){els.forEach(el=>{el.innerHTML='<span class="err">Strukturní vzorec se nepodařilo načíst (chybí internet?).</span>'});return}
- const SD=window.SmilesDrawer;if(!SD)return;
- for(const el of els){el.dataset.done='1';const smi=el.dataset.smiles;if(!smi)continue;
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');el.appendChild(svg);
-  const fx=el.parentElement.querySelector('.chf');
-  await new Promise(ok=>SD.parse(smi,tree=>{try{
-    const d=new SD.SvgDrawer({width:240,height:160,bondThickness:1.2,fontSizeLarge:7,fontSizeSmall:5,compactDrawing:false});
-    d.draw(tree,svg,'light');
-    const calc=d.getMolecularFormula?d.getMolecularFormula():'';
-    /* sumární vzorec ověřit proti struktuře; když nesedí, použít spočítaný */
-    if(calc&&fx&&!sameCounts(formulaCounts(fx.dataset.sum),formulaCounts(calc))){fx.dataset.sum=calc;fx.textContent=`\\(\\ce{${calc}}\\)`;fx.title='Sumární vzorec spočítaný ze struktury'}
-   }catch(e){el.innerHTML='<span class="err">Strukturu nejde nakreslit.</span>'}ok()},()=>{el.innerHTML='<span class="err">Strukturu nejde nakreslit.</span>';ok()}));
-  if(fx&&window.MathJax?.typesetPromise)try{MathJax.typesetClear?.([fx]);await MathJax.typesetPromise([fx])}catch(e){}
- }
+ const SD=window.SmilesDrawer;if(!SD)return;const fxs=[];
+ for(const el of els){if(el.dataset.done)continue;el.dataset.done='1';const smi=el.dataset.smiles;if(!smi)continue;
+  let c=CHC.get(smi);
+  if(!c){c={html:'<span class="err">Strukturu nejde nakreslit.</span>',calc:''};
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');el.appendChild(svg);
+   await new Promise(ok=>SD.parse(smi,tree=>{try{
+     const d=new SD.SvgDrawer({width:240,height:160,bondThickness:1.2,fontSizeLarge:7,fontSizeSmall:5,compactDrawing:false});
+     d.draw(tree,svg,'light');c={html:svg.outerHTML,calc:d.getMolecularFormula?d.getMolecularFormula():''}
+    }catch(e){}ok()},()=>ok()));
+   CHC.set(smi,c)}
+  const id=c.html.match(/id="([^"]+)-text-mask"/)?.[1];
+  el.innerHTML=id?c.html.replaceAll(id,'ch'+(++chN)+'x'):c.html;
+  const fx=el.classList.contains('chs')&&el.parentElement?.querySelector(':scope>.chf');if(!fx)continue;
+  /* sumární vzorec ověřit proti struktuře; když nesedí, použít spočítaný */
+  if(c.calc&&!sameCounts(formulaCounts(fx.dataset.sum),formulaCounts(c.calc))){fx.dataset.sum=c.calc;fx.textContent=`\\(\\ce{${c.calc}}\\)`;fx.title='Sumární vzorec spočítaný ze struktury'}
+  fxs.push(fx)}
+ for(const fx of fxs)if(window.MathJax?.typesetPromise)try{MathJax.typesetClear?.([fx]);await MathJax.typesetPromise([fx])}catch(e){}
 }
 
 /* ---------- zápis A4 → PDF ---------- */
-function loadJs(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.appendChild(e)})}
+const jsP=new Map();
+/* souběžná volání čekají na totéž načtení; po chybě se příště zkusí znovu */
+function loadJs(src){if(!jsP.has(src))jsP.set(src,new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=x=>{jsP.delete(src);e.remove();rej(x)};document.head.appendChild(e)}));return jsP.get(src)}
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mixW=(h,k)=>'#'+hex(h).map(v=>Math.round(v*(1-k)+255*k).toString(16).padStart(2,'0')).join('');
 function a4Blocks(l){
@@ -1327,17 +1421,19 @@ const getPlans=()=>LS.get('vs_plans',{});
 const setPlans=p=>LS.set('vs_plans',p);
 const getStats=()=>{const s=LS.get('vs_stats',null)||{};return {xp:0,streak:0,last:'',days:{},badges:[],...s}};
 const setStats=s=>LS.set('vs_stats',s);
-const cardKey=c=>plain(c[0]).trim().toLowerCase().slice(0,90);
+/* u strukturních vzorců záleží na velikosti písmen (benzen c1ccccc1 × cyklohexan C1CCCCC1), proto je v klíči jejich otisk */
+const kTxt=t=>plain(t).replace(SM_RE,(_,x)=>'⌬'+hashStr(x)).trim().toLowerCase();
+const cardKey=c=>kTxt(c[0]).slice(0,90);
 const SRS_INT=[0,2,4,7,12,20,30];
 function srsOf(l){return LS.get('vs_srs_'+l.id,{})}
 function qstatOf(l){return LS.get('vs_qstat_'+l.id,{})}
-function recordQ(l,q,ok){if(!l)return;const k='vs_qstat_'+l.id,s=LS.get(k,{}),key=plain(q).trim().toLowerCase().slice(0,120);const o=s[key]||{c:0,n:0},bad=o.last===0;o.n++;if(ok)o.c++;o.last=ok?1:0;o.d=ymd();o.t=Date.now();s[key]=o;LS.set(k,s);noteAct('q',ok&&bad?l.id+'|q|'+key:null)}
+function recordQ(l,q,ok){if(!l)return;const k='vs_qstat_'+l.id,s=LS.get(k,{}),key=qKey(q);const o=s[key]||{c:0,n:0},bad=o.last===0;o.n++;if(ok)o.c++;o.last=ok?1:0;o.d=ymd();o.t=Date.now();s[key]=o;LS.set(k,s);noteAct('q',ok&&bad?l.id+'|q|'+key:null)}
 /* zvládnutí lekce v %: kartičky (opakování + „Umím“), otázky (kvíz, test, denní učení), nejlepší test */
 function mastery(l){
  if(!l||!l.cards?.length)return 0;
  const srs=srsOf(l),known=new Set(LS.get('vs_known_'+l.id,[]));
  const cs=l.cards.reduce((a,c,i)=>{const e=srs[cardKey(c)];return a+Math.max(known.has(i)?0.6:0,e?Math.min(1,e.b/4):0)},0)/l.cards.length;
- const qs0=qstatOf(l);const qs=l.qs.length?l.qs.reduce((a,q)=>{const e=qs0[plain(q[0]).trim().toLowerCase().slice(0,120)];return a+(e?(e.last?0.5:0)+0.5*e.c/e.n:0)},0)/l.qs.length:0;
+ const qs0=qstatOf(l);const qs=l.qs.length?l.qs.reduce((a,q)=>{const e=qs0[qKey(q[0])];return a+(e?(e.last?0.5:0)+0.5*e.c/e.n:0)},0)/l.qs.length:0;
  const best=LS.get('vs_best_'+l.id,null);
  return Math.round(100*(0.45*cs+0.35*qs+0.2*((best||0)/100)));
 }
@@ -1446,7 +1542,7 @@ function startStudy(l){
  const left=Math.max(5,g.cards-Math.min(g.done.cards,g.cards));
  const queue=[...due,...fresh,...weak].slice(0,left);
  const qs0=qstatOf(l),qn=Math.max(3,g.qs-Math.min(g.done.qs,g.qs));
- const qitems=l.qs.slice().sort((a,b)=>{const s=q=>{const e=qs0[plain(q[0]).trim().toLowerCase().slice(0,120)];if(!e)return -1;if(!e.last&&e.d!==today)return -2;return e.c/e.n+(e.last?0.3:0)};return s(a)-s(b)+Math.random()*0.2-0.1}).slice(0,qn).map(q=>({q:q[0],ok:q[1],opts:shuffle(q.slice(1,5))}));
+ const qitems=l.qs.slice().sort((a,b)=>{const s=q=>{const e=qs0[qKey(q[0])];if(!e)return -1;if(!e.last&&e.d!==today)return -2;return e.c/e.n+(e.last?0.3:0)};return s(a)-s(b)+Math.random()*0.2-0.1}).slice(0,qn).map(q=>({q:q[0],ok:q[1],opts:shuffle(q.slice(1,5))}));
  ss={lid:l.id,queue,i:0,flip:false,again:new Set(),seen:new Set(),phase:queue.length?'cards':'quiz',qz:{items:qitems,i:0,pick:null,score:0},xp:0,nc:0,nq:0,startPct:g.pct};
  go({view:'study',lid:l.id});
 }
@@ -1513,7 +1609,7 @@ document.addEventListener('click',e=>{
      b = odměna za úkoly připsána, s = den uznán do série díky úkolům, g = bonus za denní cíl připsán
    Záchrana série se neukládá, vždy se dopočítá ze splněných dní (streakInfo).
    ===================================================================== */
-const qKey=q=>plain(q).trim().toLowerCase().slice(0,120);
+const qKey=q=>kTxt(q).slice(0,120);
 const devId=()=>{let d=LS.get('vs_sync_dev',null);if(!d){d=Math.random().toString(36).slice(2,10);LS.set('vs_sync_dev',d)}return d};
 const pocet=(n,a,b,c)=>`${n} ${pl(n,a,b,c)}`;
 const zN=n=>(/^([23467]|1[3467]|[23467]\d|1\d\d)$/.test(n)?'ze ':'z ')+n;
@@ -1641,7 +1737,7 @@ function vMistakes(){
 
 /* ---------- Radar na zkoušku: kartičky a otázky přiřazené k oddílům zápisu podle společných slov ---------- */
 const RSTOP=new Set('ktery ktera ktere kteri kolik jaky jaka jake jaky jako jeho jejich jsou neni nebo pokud proto podle mezi pouze vsech vsechny muze byva tento tato toto tedy take vetsi mensi spravny nejvice'.split(' ').map(w=>w.slice(0,5)));
-const rTok=t=>new Set((unmark(t).replace(/\\[a-zA-Z]+/g,' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z]{4,}|\d{3,}/g)||[]).map(w=>w.slice(0,5)).filter(w=>!RSTOP.has(w)));
+const rTok=t=>new Set((unmark(t).replace(SM_RE,' ').replace(/\\[a-zA-Z]+/g,' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z]{4,}|\d{3,}/g)||[]).map(w=>w.slice(0,5)).filter(w=>!RSTOP.has(w)));
 const secText=b=>[b[0],b[0],b[1],b[2],b[3]?.formula,b[3]?.example&&Object.values(b[3].example),b[3]?.timeline,b[3]?.callout,(b[3]?.chem||[]).map(c=>c.nazev)].flat(3).filter(x=>typeof x==='string').join(' ');
 function radar(l){
  const T=l.sheet.map((b,i)=>({i,t:b[0],items:[]})),tok=l.sheet.map(b=>rTok(secText(b))),head=l.sheet.map(b=>rTok(b[0])),N=T.length,other={i:-1,t:'Napříč lekcí',items:[]};
@@ -1900,6 +1996,7 @@ document.addEventListener('click',e=>{
  if(d.edai)return editAI(findL(d.edai));
  if(d.undo)return undoLesson(findL(d.undo));
  if(d.moreq)return moreDlg(findL(d.moreq));
+ if(d.struct)return structGo(findL(d.struct));
  if(d.pdfx==='close'){$('#dlg').innerHTML='';return}
  if(d.pdfx==='save')return pdfSave(t);
  if(d.del){const l=findL(d.del);return confirmDlg(`Lekce „${l.title}“ se smaže i s pokrokem v kartičkách a výsledky testů. Vrátit to nepůjde.`,async()=>{const s=l.subject;await delLesson(l.id);go({view:'folder',subj:s})})}
