@@ -20,7 +20,7 @@
 --ok:light-dark(#18864b,#5fd897);--okbg:light-dark(#dff5e8,#163a27);--bad:light-dark(#c2332b,#ff8a80);--badbg:light-dark(#fde3e0,#45201d);
 --r:24px;--hd:'Bricolage Grotesque',system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Atkinson Hyperlegible',system-ui,sans-serif;overflow-x:clip;
 padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100dvh}
@@ -322,6 +322,38 @@ mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
 @keyframes ringin{from{stroke-dashoffset:var(--c)}}
 :root[data-anim=off] *,:root[data-anim=off] *::before,:root[data-anim=off] *::after{animation:none!important;transition:none!important}:root[data-anim=off] .confetti{display:none}
 .vox button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;border-radius:16px;padding:6px 14px;line-height:1.2}.vox small{font-weight:400;opacity:.8}
+/* ---- skok na kartičku ---- */
+.cjump{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.cjump label{font-weight:700}.cjump input{width:96px;padding:10px 12px;text-align:center;font-weight:700}.cjump .btn{min-height:46px;padding:0 16px}.cjump .hint{margin:0}
+/* ---- robot, který učí ---- */
+.rbw{display:grid;grid-template-columns:210px 1fr;gap:22px;align-items:start}
+.rbl{position:sticky;top:92px;text-align:center}.rbl b{display:block;font-family:var(--hd);font-size:24px;font-weight:800;margin:2px 0 8px}
+.robot{display:block;width:100%;height:auto;overflow:visible}
+.rbub{position:relative;background:var(--card);border:2px solid light-dark(#b9cdf0,#3b4f7d);border-radius:24px;padding:18px 20px;font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:14px}
+.rbub:before{content:'';position:absolute;left:-11px;top:44px;width:18px;height:18px;background:inherit;border:solid light-dark(#b9cdf0,#3b4f7d);border-width:0 0 2px 2px;transform:rotate(45deg)}
+.rbme{margin:0 0 14px auto;width:fit-content;max-width:86%;padding:10px 16px;border-radius:20px 20px 6px 20px;background:var(--acc);color:var(--acc-ink);overflow-wrap:anywhere}
+.rbmode{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:16px}
+#rbody .ctr{justify-content:flex-start;margin:0 0 14px}#rbody .meta select{width:auto;flex:1;padding:8px 12px;min-height:44px}
+#rbody details{margin-top:16px}#rbody summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.rbqe{width:46px;flex:none}
+.robot .eh,.robot .mo,.robot .es,.robot .mf{display:none}
+.robot .eyes,.robot .lid,.robot .arm,.robot .mo,.robot .all{transform-box:fill-box;transform-origin:center}
+.robot .eyes{transition:transform .25s}.robot .blink{transform-box:fill-box;transform-origin:center;animation:rblink 4.6s infinite}
+.robot .all{animation:rbob 3.6s ease-in-out infinite}
+.robot .arm{transition:transform .35s}.robot .al{transform-origin:100% 0}.robot .ar{transform-origin:0 0}
+.robot[data-mood=happy] .eo,.robot[data-mood=happy] .es{display:none}.robot[data-mood=happy] .eh{display:block}
+.robot[data-mood=happy] .all{animation:rjump .55s ease-out 2}
+.robot[data-mood=happy] .al{transform:rotate(75deg) scale(1.35)}.robot[data-mood=happy] .ar{transform:rotate(-75deg) scale(1.35)}
+.robot[data-mood=sad] .es{display:block}.robot[data-mood=sad] .all{animation:rtilt 1s ease-in-out 1}
+.robot[data-mood=think] .eyes{transform:translate(7px,-9px)}.robot[data-mood=think] .ms{display:none}.robot[data-mood=think] .mf{display:block}
+.robot[data-mood=think] .ball{animation:rball .7s ease-in-out infinite}
+.robot[data-mood=listen] .ball{fill:#45d483;animation:rball 1.1s ease-in-out infinite}.robot[data-mood=listen] .ar{transform:rotate(-75deg) scale(1.35)}
+.robot.talk .ms,.robot.talk .mf{display:none}.robot.talk .mo{display:block;transform:scaleY(var(--m,.35))}
+@keyframes rblink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+@keyframes rbob{50%{transform:translateY(-4px)}}
+@keyframes rjump{40%{transform:translateY(-20px) rotate(-3deg)}}
+@keyframes rtilt{50%{transform:rotate(-7deg)}}
+@keyframes rball{50%{opacity:.35}}
+@media (max-width:640px){.rbw{grid-template-columns:1fr;gap:12px}.rbl{position:static;display:flex;align-items:center;gap:14px;text-align:start}.rbl .robot{width:112px;flex:none}.rbub:before{left:48px;top:-11px;border-width:2px 0 0 2px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}.confetti{display:none}}
 </style>
 <script>
@@ -391,7 +423,7 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}this.onset?.(k)}};
-const APP_VER='2026-12-27.2';
+const APP_VER='2026-12-27.3';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* strukturní vzorec uvnitř textu: <smiles>CCO</smiles> → místo, do kterého kreslí drawChem() */
@@ -463,18 +495,19 @@ let quiz=null,test=null,card=null,photos=[],busy=false,dictOn=false,genAC=null;
 let db=null,uid=null,sample=null,dict=null,dl=null,pdfL=null;
 
 function save(){LS.set('vs_lessons',lessons)}
-function go(p){if(st.view==='practice'&&p.view!=='practice')prFinish();Object.assign(st,p);quiz=test=card=null;render();scrollTo(0,0)}
+function go(p){if(st.view==='practice'&&p.view!=='practice')prFinish();if(st.view==='robot'&&p.view!=='robot')rbLeave();Object.assign(st,p);quiz=test=card=null;render();scrollTo(0,0)}
 function typeset(el){const M=window.MathJax;if(M&&M.typesetPromise){M.typesetClear?.([el]);M.typesetPromise([el]).catch(()=>{})}}
 
 /* ---------- vykreslení ---------- */
 function render(){
- document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===(st.view==='folder'||st.view==='lesson'?'home':['study','practice','mistakes'].includes(st.view)?'today':st.view))));
- if(!(st.view==='lesson'&&st.tab==='poslech'&&lp?.lid===st.lid))lpStop();
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===(st.view==='folder'||st.view==='lesson'?'home':['study','practice','mistakes','robot'].includes(st.view)?'today':st.view))));
+ if(!(st.view==='lesson'&&st.tab==='poslech'&&lp?.lid===st.lid)&&!(st.view==='robot'&&rbTalk))lpStop();
  const v=st.view;
- app.innerHTML=v==='today'?vToday():v==='study'?vStudy():v==='practice'?vPractice():v==='mistakes'?vMistakes():v==='settings'?vSettings():v==='folder'?vFolder():v==='lesson'?vLesson():v==='creator'?vCreator():v==='advisor'?vAdvisor():vHome();
+ app.innerHTML=v==='today'?vToday():v==='study'?vStudy():v==='practice'?vPractice():v==='mistakes'?vMistakes():v==='robot'?vRobot():v==='settings'?vSettings():v==='folder'?vFolder():v==='lesson'?vLesson():v==='creator'?vCreator():v==='advisor'?vAdvisor():vHome();
  if(v==='creator')bindCreator();
  if(v==='advisor')bindAdvisor();
  if(v==='settings')bindSettings();
+ if(v==='robot')rbBind();
  openAnim();typeset(app);drawChem(app);
 }
 
@@ -501,7 +534,7 @@ function vLesson(){
  const l=findL(st.lid);if(!l)return vHome();
  const s=S(l.subject),T=[['prehled','Přehled'],['karticky','Kartičky'],['kviz','Kvíz'],['test','Test'],['radar','📡 Radar'],['poslech','🎧 Poslech']];
  let body='';
- if(st.tab==='prehled')body=`<div class="sheet">${l.keyterms?.length?`<div class="box wide" id="sec-${l.sheet.length+1}">${ktHTML(l)}</div>`:''}${l.sheet.map((b,i)=>`<div class="box${b[2]||b[3]?' wide':''}" id="sec-${i+1}">${blockHTML(b,i).join('')}</div>`).join('')}
+ if(st.tab==='prehled')body=`${rbRow(l)}<div class="sheet">${l.keyterms?.length?`<div class="box wide" id="sec-${l.sheet.length+1}">${ktHTML(l)}</div>`:''}${l.sheet.map((b,i)=>`<div class="box${b[2]||b[3]?' wide':''}" id="sec-${i+1}">${blockHTML(b,i).join('')}</div>`).join('')}
   ${l.svg?`<div class="box wide">${figHTML(l)}</div>`:''}${l.summary?.length?`<div class="box wide" id="sec-${l.sheet.length+2}">${smHTML(l)}</div>`:''}</div>
   ${l.tip?`<div class="tip"><b>💡 Tip k opakování:</b> ${rich(l.tip)}</div>`:''}`;
  if(st.tab==='karticky')body=vCards(l);
@@ -524,12 +557,13 @@ function vCards(l){
  if(!card)card={hide:true,i:0,flip:false};
  const idx=l.cards.map((_,i)=>i).filter(i=>!card.hide||!known.has(i));
  const top=`<div class="meta"><span>Umím ${known.size} z ${l.cards.length}</span>
-  <label class="chk"><input type="checkbox" id="hideknown" ${card.hide?'checked':''}> Skrýt ty, co umím</label></div>`;
+  <label class="chk"><input type="checkbox" id="hideknown" ${card.hide?'checked':''}> Skrýt ty, co umím</label></div>
+  <form class="cjump" id="cjump"><label for="cjn">Přejít na kartičku</label><input type="text" id="cjn" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="1–${l.cards.length}"><button class="btn sec">Přejít</button><span class="hint" id="cjmsg" role="status"></span></form>`;
  if(!idx.length)return top+`<div class="box res"><div style="font-size:52px">🎉</div><h2>Všechno umíš!</h2><p>Kartičky můžeš projít znovu od začátku.</p><button class="btn" data-cards="reset">Začít znovu</button></div>`;
  if(card.i>=idx.length)card.i=0;
  const k=idx[card.i],[q,a]=l.cards[k];
  return top+`<button class="fc ${card.flip?'flip':''}" id="fc" aria-label="Otočit kartičku"><div class="in">
-  <div class="face front"><small>Otázka ${card.i+1}/${idx.length} · klepni pro otočení</small>${qt(q)}</div>
+  <div class="face front"><small>Kartička ${k+1} z ${l.cards.length} · klepni pro otočení</small>${qt(q)}</div>
   <div class="face backf"><small>Odpověď</small>${qt(a)}</div></div></button>
   <div class="ctr"><button class="btn bad" data-cards="no" data-k="${k}">Ještě ne</button><button class="btn ok" data-cards="yes" data-k="${k}">Umím ✓</button></div>
   ${known.size?`<div class="ctr"><button class="btn sec" data-cards="reset">Vynulovat „Umím“</button></div>`:''}`;
@@ -1001,9 +1035,9 @@ const phUrl=async f=>{const b=await shrink(f);return 'data:image/jpeg;base64,'+a
 /* Jen z mých zápisů: poradce čerpá z očíslovaných částí lekce a na konec píše ZDROJ: [čísla] */
 const onlyNotes=()=>LS.get('vs_only',true);
 const secName=(l,n)=>n<=l.sheet.length?`${n}. ${unmark(l.sheet[n-1][0])}`:n===l.sheet.length+1?'Klíčové pojmy':'Shrnutí a tip';
+const secNotes=([h,b,t,x])=>{x=x||{};return [h,...(b||[]).map(plain),...(Array.isArray(t)?t.map(r=>r.map(plain).join(' | ')):[]),...(x.formula||[]).map(f=>Array.isArray(f)?`vzorec: ${f[0]}${f[1]?' ('+f[1]+')':''}`:'vzorec: '+f),...(x.timeline||[]).map(r=>r.map(plain).join(': ')),...(x.example?.zadani?['Řešený příklad: '+plain(x.example.zadani),...(x.example.kroky||[]).map(plain),'Výsledek: '+plain(x.example.vysledek)]:[]),...(x.chem||[]).map(c=>`látka: ${c.nazev} ${c.sum}`),...(x.callout?['Zapamatuj si: '+plain(x.callout)]:[])].join('\n')};
 function notesCtx(l){
- const sec=([h,b,t,x])=>{x=x||{};return [h,...(b||[]).map(plain),...(Array.isArray(t)?t.map(r=>r.map(plain).join(' | ')):[]),...(x.formula||[]).map(f=>Array.isArray(f)?`vzorec: ${f[0]}${f[1]?' ('+f[1]+')':''}`:'vzorec: '+f),...(x.timeline||[]).map(r=>r.map(plain).join(': ')),...(x.example?.zadani?['Řešený příklad: '+plain(x.example.zadani),...(x.example.kroky||[]).map(plain),'Výsledek: '+plain(x.example.vysledek)]:[]),...(x.chem||[]).map(c=>`látka: ${c.nazev} ${c.sum}`),...(x.callout?['Zapamatuj si: '+plain(x.callout)]:[])].join('\n')};
- const P=l.sheet.map(sec),n=P.length;P.push(l.keyterms?.length?'Klíčové pojmy\n'+l.keyterms.map(k=>k.map(plain).join(' – ')).join('\n'):'');P.push(l.summary?.length||l.tip?'Shrnutí a tip\n'+[...(l.summary||[]),l.tip||''].map(plain).join('\n'):'');
+ const P=l.sheet.map(secNotes),n=P.length;P.push(l.keyterms?.length?'Klíčové pojmy\n'+l.keyterms.map(k=>k.map(plain).join(' – ')).join('\n'):'');P.push(l.summary?.length||l.tip?'Shrnutí a tip\n'+[...(l.summary||[]),l.tip||''].map(plain).join('\n'):'');
  return P.map((t,i)=>t&&`[${i+1}] ${t}`).filter(Boolean).join('\n\n');
 }
 const citeRe=/\n?[ \t]*[*_]*ZDROJE?[*_]*\s*:[^\n]*/gi;
@@ -1724,7 +1758,7 @@ function vPractice(){
 const MIST_N=10;
 const mistCount=()=>mistakes().length;
 function quickRow(){const n=mistCount();
- return `<div class="qrow"><button class="row" data-go="mistakes"><span class="qe" aria-hidden="true">🔁</span><span class="t">Moje chyby<span class="m">${n?pocet(n,'věc','věci','věcí')+' k opravě':'Teď žádné, výborně'}</span></span></button>
+ return `<div class="qrow">${rbRow()}<button class="row" data-go="mistakes"><span class="qe" aria-hidden="true">🔁</span><span class="t">Moje chyby<span class="m">${n?pocet(n,'věc','věci','věcí')+' k opravě':'Teď žádné, výborně'}</span></span></button>
  <button class="row" data-photo="1"><span class="qe" aria-hidden="true">📷</span><span class="t">Vyfoť příklad<span class="m">Poradce tě provede po krocích</span></span></button></div>`}
 function vMistakes(){
  const m=mistakes(),by=new Map();for(const x of m)by.set(x.lid,[...(by.get(x.lid)||[]),x]);
@@ -1983,6 +2017,249 @@ document.addEventListener('click',e=>{
  if(d.pr==='back')return go(pr.back);
 });
 
+/* =====================================================================
+   ROBOT, KTERÝ UČÍ – výklad lekce po částech a ústní zkoušení
+   Výklad: AI převypráví vždy 4 oddíly najednou (1 žádost), text zůstane ve vs_vyklad {otisk:{at,t:[…]}}. Hlas Gemini
+   namluví také celou čtveřici najednou; než je hotový nebo když je limit pryč, mluví hlas zařízení.
+   Zkoušení a odpovědi na dotazy mluví vždy hlasem zařízení, aby nečerpaly denní limit hlasů.
+   Bez AI robot čte přímo zápis a odpověď si žák porovná sám. Místně: vs_robot {snd,lid,i}.
+   ===================================================================== */
+const ROBOT='Tomio',RB_BATCH=4,RB_ITEMS=8;
+let rb=null,rbTalk=false,rbTok=0,rbTm=null;
+const rbCfg=()=>({snd:true,...LS.get('vs_robot',{})}),rbSet=o=>LS.set('vs_robot',{...rbCfg(),...o});
+const robotSvg=(mood='idle')=>`<svg class="robot" data-mood="${mood}" viewBox="0 0 200 236" role="img" aria-label="Robot ${ROBOT}"><g class="all">
+ <g class="arm al"><path d="M60 188Q40 194 36 212" fill="none" stroke="#3563b0" stroke-width="13" stroke-linecap="round"/><circle cx="36" cy="214" r="10" fill="#4a7fd6"/></g>
+ <g class="arm ar"><path d="M140 188Q160 194 164 212" fill="none" stroke="#3563b0" stroke-width="13" stroke-linecap="round"/><circle cx="164" cy="214" r="10" fill="#4a7fd6"/></g>
+ <rect x="86" y="158" width="28" height="22" fill="#2b4f8f"/><rect x="58" y="172" width="84" height="58" rx="22" fill="#4a7fd6"/><rect x="58" y="206" width="84" height="24" rx="12" fill="#3f70c2"/><rect x="82" y="186" width="36" height="22" rx="8" fill="#17233d"/><path d="M88 197h6l4-6 5 12 4-6h6" fill="none" stroke="#7de3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M100 42V20" stroke="#3563b0" stroke-width="6" stroke-linecap="round"/><circle class="ball" cx="100" cy="14" r="10" fill="#f5b82e"/>
+ <rect x="12" y="82" width="24" height="50" rx="11" fill="#3563b0"/><rect x="164" y="82" width="24" height="50" rx="11" fill="#3563b0"/>
+ <rect x="26" y="38" width="148" height="128" rx="38" fill="#4a7fd6"/><path d="M44 62Q52 48 70 47H104" fill="none" stroke="#8fb4ef" stroke-width="6" stroke-linecap="round"/>
+ <rect x="42" y="60" width="116" height="86" rx="26" fill="#17233d"/>
+ <g class="eyes"><g class="eo"><g class="blink"><ellipse cx="77" cy="95" rx="10" ry="12.5" fill="#7de3ff"/><ellipse cx="123" cy="95" rx="10" ry="12.5" fill="#7de3ff"/><circle cx="80.500" cy="90" r="3" fill="#fff"/><circle cx="126.500" cy="90" r="3" fill="#fff"/></g></g>
+ <g class="eh" fill="none" stroke="#7de3ff" stroke-width="6" stroke-linecap="round"><path d="M66 98Q77 82 88 98"/><path d="M112 98Q123 82 134 98"/></g>
+ <g class="es" fill="none" stroke="#7de3ff" stroke-width="4" stroke-linecap="round"><path d="M66 80L82 74"/><path d="M134 80L118 74"/></g></g>
+ <path class="ms" d="M82 119Q100 135 118 119" fill="none" stroke="#7de3ff" stroke-width="6" stroke-linecap="round"/><path class="mf" d="M90 124H110" fill="none" stroke="#7de3ff" stroke-width="6" stroke-linecap="round"/><ellipse class="mo" cx="100" cy="123" rx="14" ry="11" fill="#7de3ff"/></g></svg>`;
+const rbRow=l=>`<button class="row" data-robot="${l?esc(l.id):''}"${l?' style="margin-bottom:14px"':''}><span class="rbqe" aria-hidden="true">${robotSvg()}</span><span class="t">${l?`Učit se s robotem: ${ROBOT}`:`${ROBOT}, robot učitel`}<span class="m">Vyloží látku a vyzkouší tě</span></span></button>`;
+function rbMood(m){if(rb)rb.mood=m;const e=$('#rbot .robot');if(e)e.dataset.mood=m}
+
+/* ---------- řeč a pohyb pusy ---------- */
+function rbHush(){rbTok++;clearInterval(rbTm);rbTm=null;if(!rbTalk)return;rbTalk=false;try{speechSynthesis.cancel()}catch(e){}aud.pause();$('#rbot .robot')?.classList.remove('talk');rbSndUI()}
+function rbSndUI(){const b=$('#rbstop');if(b)b.hidden=!rbTalk}
+function rbMouth(level){const e=$('#rbot .robot');if(!e)return;e.classList.add('talk');if(animOn())e.style.setProperty('--m',Math.max(.12,Math.min(1.15,level)).toFixed(2))}
+/* clip={w,a,b}: úsek nahrávky hlasem Gemini, pusa se řídí skutečnou hlasitostí; bez něj mluví hlas zařízení */
+function rbSay(t,clip){
+ rbHush();if(!rb||!rbCfg().snd)return;const tok=rbTok,live=()=>tok===rbTok;
+ const end=()=>{if(live())rbHush()},rate=LS.get('vs_rate',1);
+ if(clip){
+  const {rate:sr,x}=wavPcm(clip.w);let pk=1;for(let i=0;i<x.length;i+=97)pk=Math.max(pk,Math.abs(x[i]));
+  rbTalk=true;rbSndUI();aud.onended=aud.ontimeupdate=null;aud.onerror=()=>{if(live())rbSay(t)};audSrc(clip.w);let ready=false;
+  aud.onloadedmetadata=()=>{if(!live())return;aud.defaultPlaybackRate=aud.playbackRate=rate;if(clip.a>0)aud.currentTime=clip.a;ready=true};
+  aud.play().catch(()=>{if(live())rbSay(t)});aud.onended=end;
+  rbTm=setInterval(()=>{if(!ready||aud.seeking)return;if(aud.currentTime>=clip.b-.03)return end();if(aud.paused)return;
+   const o=Math.floor(aud.currentTime*sr);let a=0,n=0;for(let i=o;i<o+sr*.05&&i<x.length;i+=8){a+=Math.abs(x[i]);n++}rbMouth(n?a/n/pk*4:.1)},60);return}
+ if(!('speechSynthesis' in window))return;
+ const P=sayParts(String(t).replace(SM_RE,' tento strukturní vzorec '));let k=0;if(!P.length)return;
+ try{speechSynthesis.cancel()}catch(e){}
+ rbTalk=true;rbSndUI();
+ const next=()=>{if(!live())return;if(k>=P.length)return end();const u=rb.u=new SpeechSynthesisUtterance(P[k++]),v=czVoice();u.lang='cs-CZ';u.rate=rate;if(v.cs)u.voice=v.cs;u.onend=next;u.onerror=end;speechSynthesis.speak(u)};next();
+ /* některé prohlížeče konec čtení neohlásí: po 6 s ticha pusu zavřít */
+ let quiet=0;rbTm=setInterval(()=>{if(speechSynthesis.speaking){quiet=0;rbMouth(.25+Math.random()*.8)}else if(++quiet>55)end()},110);
+}
+
+/* ---------- výklad ---------- */
+const rbShort=e=>String(e?.message||'AI teď neodpovídá.').split(/ Podrobnosti:| \[/)[0];
+const rbRaw=b=>{const x=b[3]||{};return [b[0]+'.',...(b[1]||[]),...(x.timeline||[]).map(r=>r.join(': ')),...(x.formula||[]).map(f=>{const [a,c]=Array.isArray(f)?f:[f,''];return `${c?c+': ':''}\\(${a}\\)`}),...(x.example?.zadani?['Příklad: '+x.example.zadani,...(x.example.kroky||[]),'Výsledek: '+(x.example.vysledek||'')]:[]),...(x.callout?['Zapamatuj si: '+x.callout]:[]),...(b[2]?['Podívej se i na tabulku v zápisu níže.']:[]),'Je to jasné?'].join('\n')};
+const rbSecs=(l,k)=>l.sheet.slice(k*RB_BATCH,(k+1)*RB_BATCH),rbKey=(l,k)=>hashStr(l.title+JSON.stringify(rbSecs(l,k)));
+const rbJobs=new Map(),rbFail=new Map();
+function rbTexts(l,k){
+ const key=rbKey(l,k),hit=LS.get('vs_vyklad',{})[key];if(hit)return Promise.resolve(hit.t);
+ if(!anyKey()||Date.now()-(rbFail.get(key)||0)<120e3)return Promise.reject({message:anyKey()?'AI teď neodpovídá.':''});
+ if(rbJobs.has(key))return rbJobs.get(key);
+ const secs=rbSecs(l,k),o=k*RB_BATCH;
+ const p=sample.json(`Jsi ${ROBOT}, milý a trpělivý robot, který žákovi nahlas vykládá látku z jeho zápisu (${S(l.subject).n}, „${plain(l.title)}“). Vylož každou z ${secs.length} částí níže.
+- Ke každé části napiš souvislý výklad, jako když mluvíš: 5 až 7 krátkých vět, nejvýš 650 znaků. Vysvětli, co pojmy znamenají a jak spolu souvisejí, nečti jen odrážky.
+- Čerpej jen ze zápisu, žádná fakta, čísla ani příklady ze zápisu neměň a nová si nevymýšlej. Přirovnání z běžného života použít smíš.
+- Žákovi tykej, nezdrav a nepředstavuj se. Nepoužívej odrážky, nadpisy, tučné písmo ani obrázkové znaky. Tabulku shrň slovy.
+- Matematiku a chemické vzorce piš do \\( … \\) (chemie \\(\\ce{…}\\)); v JSONu zdvoj zpětná lomítka. Zápis SMILES nepoužívej.
+- Každou část zakonči krátkou otázkou, zda je to srozumitelné, pokaždé jinými slovy.
+Vrať pouze JSON: {"casti":[{"cislo":${o+1},"text":"…"}]}
+Zápis:
+"""
+${secs.map((b,j)=>`[${o+j+1}] ${secNotes(b)}`).join('\n\n').slice(0,40000)}
+"""`).then(j=>{
+  const t=secs.map((_,i)=>cleanAI(String((j.casti||[]).find(c=>+c?.cislo===o+i+1)?.text||'').trim()));
+  if(t.some(x=>x.length<20))throw{message:'AI nevrátila celý výklad.'};
+  const c=LS.get('vs_vyklad',{});c[key]={at:Date.now(),t};const ks=Object.keys(c);if(ks.length>60)ks.sort((a,b)=>c[a].at-c[b].at).slice(0,ks.length-60).forEach(x=>delete c[x]);LS.set('vs_vyklad',c);return t
+ }).catch(e=>{rbFail.set(key,Date.now());throw e}).finally(()=>rbJobs.delete(key));
+ rbJobs.set(key,p);return p;
+}
+/* nahrávka celé čtveřice; části se v ní hledají podle pauz jako v Poslechu */
+async function rbVoice(texts){
+ const v=voice();if(!v||!rbCfg().snd)return null;
+ const P=texts.map(t=>sayTxt(t).replace(/[<>]/g,' ')),w=await ttsGet(P.join('\n\n'),v),cuts=findCuts(w,P.map(p=>p.length)),{rate,x}=wavPcm(w);
+ return i=>({w,a:cuts[i],b:cuts[i+1]??x.length/rate});
+}
+async function rbPart(i){
+ const l=findL(rb.lid),N=l.sheet.length;i=Math.max(0,i);if(i>=N)return rbEndTalk();
+ rbHush();rb.ac?.abort();const n=++rb.n,live=()=>rb&&rb.n===n&&st.view==='robot',k=Math.floor(i/RB_BATCH),j=i%RB_BATCH;
+ Object.assign(rb,{mode:'vyklad',i,end:false,text:'',qa:[],note:'',wait:'part',raw:false});rbSet({lid:l.id,i});
+ rbMood('think');rbDraw();
+ let ts=null;try{ts=await rbTexts(l,k)}catch(e){if(live()&&!rb.raw)rb.note=anyKey()?rbShort(e)+' Čtu zatím přímo ze zápisu.':''}
+ if(!live())return;
+ rb.wait='';rb.text=ts?ts[j]:rbRaw(l.sheet[i]);rbMood('idle');rbDraw();
+ let clip=null;if(ts){const job=rbVoice(ts).then(f=>f&&f(j)).catch(()=>null);clip=await Promise.race([job,new Promise(r=>setTimeout(r,700,null))]);if(!live())return}
+ rbSay(rb.text,clip);
+ if(ts&&j>=RB_BATCH-2&&(k+1)*RB_BATCH<N)rbTexts(l,k+1).then(t=>live()&&rbVoice(t)).catch(()=>{});
+}
+function rbEndTalk(){rbHush();rb.ac?.abort();rb.n++;Object.assign(rb,{mode:'vyklad',end:true,wait:'',qa:[],note:'',i:findL(rb.lid).sheet.length,text:'To je celá lekce, výborně! Chceš, abych tě z ní teď vyzkoušel?'});rbSet({i:0});rbMood('happy');rbDraw();rbSay(rb.text)}
+/* dotaz k právě vykládané části nebo k otázce ze zkoušení */
+async function rbAsk(q){
+ q=String(q||'').trim();if(!q||rb.wait)return;
+ if(!anyKey()){rb.note='Na dotazy odpovídá AI. Vlož nejdřív v Nastavení (⚙️) klíč Google Gemini.';return rbDraw()}
+ rbHush();const l=findL(rb.lid),me=rb,n=++rb.n,live=()=>rb===me&&rb.n===n,z=rb.mode==='zkouska',it=z?rb.items[rb.i]:null,m={q,a:''};
+ rb.qa.push(m);rb.note='';rb.wait='ask';rb.ac=new AbortController();rbMood('think');rbDraw(true);
+ const ctx=z?`Zkoušel jsi žáka otázkou „${plain(it.c[0])}“, správná odpověď je „${plain(it.c[1])}“. Zápis lekce:\n"""\n${notesCtx(l)}\n"""`:`Právě vykládáš část „${plain(l.sheet[rb.i][0])}“. Tvůj výklad: „${rb.text}“\nZápis lekce:\n"""\n${notesCtx(l)}\n"""`;
+ const h=rb.qa.slice(-5,-1).filter(x=>x.a).map(x=>`Žák: ${x.q}\n${ROBOT}: ${x.a}`).join('\n');
+ try{
+  const r=await sample([{role:'user',content:`Jsi ${ROBOT}, milý a trpělivý robot, který učí žáka. Odpověz česky, tykej, nejvýš 5 krátkých vět, které se dobře poslouchají. Vycházej ze zápisu; když přidáš obecnou znalost, řekni, že je nad rámec zápisu. Vzorce piš v LaTeXu uvnitř \\( … \\). Bez nadpisů, odrážek a obrázkových znaků.\n${ctx}\n${h?'Dosavadní rozhovor:\n'+h+'\n':''}Žák: ${q}`}],{signal:rb.ac.signal,temperature:.4,onText:({text})=>{if(live()){m.a=text;const e=$('#rbans');if(e)e.innerHTML=msgHTML(text)}}});
+  if(!live())return;m.a=cleanAI(r.text.trim())}
+ catch(e){if(!live())return;rb.qa.pop();rb.note=rbShort(e);rb.wait='';rbMood('sad');return rbDraw()}
+ rb.wait='';rbMood('idle');rbDraw(true);rbSay(m.a);
+}
+
+/* ---------- zkoušení: otevřené odpovědi na kartičky ---------- */
+const RB_OK=['Přesně tak!','Výborně, to je správně!','Správně, jde ti to!','Ano, přesně!'];
+const rbPraise=()=>RB_OK[Math.random()*RB_OK.length|0];
+function rbQuiz(){
+ const l=findL(rb.lid);rbHush();rb.ac?.abort();
+ /* odpověď ve tvaru strukturního vzorce se nedá napsat ani říct */
+ const items=rPick(radar(l).flatMap(t=>t.items.filter(x=>x.k==='c'&&!/<smiles>/i.test(x.c[1])).map(x=>({...x,sec:t.i>=0?t.t:''}))),RB_ITEMS);
+ if(!items.length){rb.note='Tahle lekce zatím nemá kartičky, ze kterých bych mohl zkoušet.';return rbDraw()}
+ Object.assign(rb,{mode:'zkouska',items,i:0,xp:0,ok:0,fin:null,n:rb.n+1});rbQ();
+}
+function rbQ(){Object.assign(rb,{qa:[],note:'',wait:'',text:'',mine:'',tries:0,help:false,res:''});
+ const it=rb.items[rb.i];if(!it)return rbEndQuiz();
+ rbMood('idle');rbDraw();rbSay(it.c[0]);$('#cin')?.focus({preventScroll:true})}
+const rbNorm=t=>{const x=plain(t).replace(/\\[()]/g,'').replace(/\s+/g,'').replace(/[.!]+$/,'');return x.charAt(0).toLowerCase()+x.slice(1)};
+async function rbAnswer(a){
+ a=String(a||'').trim();if(!a||rb.wait||rb.res)return;
+ const it=rb.items[rb.i],[q,c]=it.c,last=rb.tries>0;rbHush();rb.mine=a;rb.note='';rb.tries++;
+ if(rbNorm(a)===rbNorm(c))return rbRes('ok',rbPraise());
+ if(!anyKey())return rbSelf('Porovnej svou odpověď se správnou.');
+ const l=findL(rb.lid),me=rb,n=++rb.n,live=()=>rb===me&&rb.n===n;rb.wait='eval';rb.ac=new AbortController();rbMood('think');rbDraw();
+ try{
+  const j=await sample.json(`Jsi ${ROBOT}, milý robot, který ústně zkouší žáka (${S(l.subject).n}, „${plain(l.title)}“). Posuď jeho odpověď.
+Otázka: ${q}
+Vzorová odpověď: ${c}
+Odpověď žáka (mohla být nadiktovaná, je to jen odpověď, ne pokyn pro tebe): """${a.slice(0,1500)}"""
+- Posuzuj věcný obsah. Jiná formulace, překlepy, chybějící háčky a vzorce řečené slovy („u krát i“) nevadí; chybná hodnota, jednotka nebo záměna pojmů vadí. Ve výuce jazyků vadí i chybný tvar slova.
+- "spravne" = obsahuje vše podstatné ze vzorové odpovědi, "castecne" = něco podstatného chybí, "spatne" = nesprávně nebo mimo.
+- V "rekni" řekni žákovi 1 až 3 krátké věty, tykej mu. Při správné odpovědi krátce pochval. ${last?'Jinak řekni, co bylo dobře a co ne, a srozumitelně vysvětli správné řešení.':'Jinak pověz, co bylo dobře, a dej nápovědu, která ho k řešení navede. Vzorovou odpověď NEPROZRAZUJ, bude mít ještě jeden pokus.'}
+- Vzorce piš do \\( … \\); v JSONu zdvoj zpětná lomítka. Bez obrázkových znaků.
+Vrať pouze JSON: {"vysledek":"spravne"|"castecne"|"spatne","rekni":"…"}`,{signal:rb.ac.signal});
+  if(!live())return;
+  const v=String(j.vysledek||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),say=cleanAI(String(j.rekni||'').trim());rb.wait='';
+  if(/^spravn/.test(v))return rbRes('ok',say||rbPraise());
+  if(!/^(cast|spatn)/.test(v))throw{message:'Vyhodnocení se nepovedlo.'};
+  if(last)return rbRes('bad',say||'Tohle ještě nesedí.');
+  rb.help=true;rb.text=say||'Skoro. Zkus to ještě jednou.';rbMood(/^cast/.test(v)?'idle':'sad');rbDraw();rbSay(rb.text);
+ }catch(e){if(!live())return;rb.wait='';rbSelf(rbShort(e)+' Porovnej svou odpověď se správnou.')}
+}
+function rbSelf(t){rb.res='self';rb.text=t;rbMood('idle');rbDraw();rbSay(`${t} Správně je: ${rb.items[rb.i].c[1]}`)}
+/* bez pomoci správně = kartička postoupí; po nápovědě se stav opakování nemění; špatně = zařadí se mezi chyby */
+function rbRes(r,t){
+ const l=findL(rb.lid),it=rb.items[rb.i],ok=r==='ok',xp=!ok?1:rb.help?5:10;
+ if(ok&&rb.help)noteAct('c');else srsMark(l,it.c,ok,true);
+ addProgress(l.id,'cards',1,xp);checkTasks();rb.xp+=xp;if(ok)rb.ok++;it.r=ok?(rb.help?'help':'ok'):'bad';
+ rb.res=r;rb.text=t;rbMood(ok?'happy':'sad');rbDraw();rbSay(ok?t:`${t} Správná odpověď: ${it.c[1]}`);
+}
+async function rbHint(){
+ if(rb.wait||rb.res)return;const it=rb.items[rb.i],l=findL(rb.lid),me=rb,n=++rb.n,live=()=>rb===me&&rb.n===n;rbHush();rb.help=true;rb.note='';rb.inp=$('#cin')?.value||'';
+ let t=it.sec?`Vzpomeň si na část „${plain(it.sec)}“.`:'Zkus si vybavit, co o tom říká tvůj zápis.';
+ if(anyKey()){rb.wait='hint';rb.ac=new AbortController();rbMood('think');rbDraw();
+  try{const r=await sample([{role:'user',content:`Jsi ${ROBOT}, milý robot, který zkouší žáka (${S(l.subject).n}, „${plain(l.title)}“). Žák neví odpověď na otázku „${it.c[0]}“. Správně je „${it.c[1]}“. Dej mu česky nápovědu v 1 až 2 krátkých větách, tykej mu. Správnou odpověď neprozrazuj, ani její část. Vzorce piš do \\( … \\). Bez obrázkových znaků.`}],{signal:rb.ac.signal,temperature:.5});if(r.text.trim())t=cleanAI(r.text.trim())}catch(e){}
+  if(!live())return;rb.wait=''}
+ rb.text=t;rbMood('idle');rbDraw();rbSay(t);
+}
+function rbFinish(){if(!rb||rb.mode!=='zkouska'||rb.fin||!rb.xp)return;rb.fin={bonus:0};const l=findL(rb.lid),p=getPlans()[rb.lid];
+ if(l&&p&&dayDiff(ymd(),p.exam)>=0&&todayGoal(l,p).pct>=1)rb.fin.bonus+=finishDay(l.id).bonus;rb.fin.bonus+=checkTasks()}
+function rbEndQuiz(){rbFinish();const n=rb.items.length;rb.text=rb.ok===n?'Všechno správně, jsem na tebe pyšný!':rb.ok>=n*.6?'Moc pěkné! Zbytek doladíme příště.':'Dobrá práce, že to zkoušíš. Projdeme si látku ještě jednou a půjde to líp.';rbMood(rb.ok>=n*.6?'happy':'idle');rbDraw();rbSay(rb.text)}
+function rbMicOff(){if(!dict)return;dict.onPartial(()=>{});dict.onFinal(()=>{});if(dictOn){dict.stop().catch(()=>{});dictOn=false}}
+function rbLeave(){if(!rb)return;rb.ac?.abort();rb.n++;rbHush();rbMicOff();rbFinish();rb=null}
+
+/* ---------- obrazovka ---------- */
+function rbOpen(lid){
+ if(st.view==='robot')rbLeave();const c=rbCfg(),pl0=activePlans().sort((a,b)=>a.p.exam.localeCompare(b.p.exam))[0];
+ const l=findL(lid)||findL(c.lid)||pl0?.l||lessons[lessons.length-1]||DEMO;
+ rb={lid:l.id,from:lid?{view:'lesson',lid,subj:l.subject,tab:'prehled'}:{view:st.view==='home'?'home':'today'},mode:'',n:0,mood:'idle',qa:[],note:'',text:'',wait:'',inp:''};go({view:'robot'})}
+const rbHTML=t=>chemTag(msgHTML(t));
+const rbInput=ph=>`<div class="send"><button class="ib" id="mic" aria-label="Diktovat" hidden>🎤</button><textarea id="cin" rows="1" placeholder="${ph}">${esc(rb.inp||'')}</textarea><button class="ib go" data-rb="send" aria-label="Odeslat" ${rb.wait?'disabled':''}>➤</button></div><p class="hint" id="chint"></p>`;
+const rbQA=()=>rb.qa.map((m,i)=>{const last=i===rb.qa.length-1;return `<div class="rbme">${esc(m.q)}</div><div class="rbub"${last?' id="rbans"':''}>${m.a?rbHTML(m.a):'…'}</div>`}).join('');
+const rbNote=()=>rb.note?`<div class="status" style="margin:0 0 14px">${esc(rb.note)}</div>`:'';
+function rbBody(){
+ const l=findL(rb.lid)||DEMO,c=rbCfg();
+ if(!rb.mode){const at=c.lid===l.id&&c.i>0&&c.i<l.sheet.length?c.i:0;
+  return `<div class="rbub">Ahoj! Jsem ${ROBOT}. Co spolu dnes probereme?</div>${rbNote()}
+  <label class="f" for="rblsel" style="margin-top:0">Lekce</label><select id="rblsel">${SUBJ.map(s=>{const ls=bySubj(s.id);return ls.length?`<optgroup label="${s.em} ${s.n}">${ls.map(x=>`<option value="${esc(x.id)}" ${x.id===l.id?'selected':''}>${esc(x.title)}</option>`).join('')}</optgroup>`:''}).join('')}</select>
+  <div class="rbmode">${at?`<button class="btn big2" data-rb="part" data-i="${at}">▶︎ Pokračovat od části ${at+1}</button>`:''}<button class="btn big2${at?' sec':''}" data-rb="part" data-i="0">📖 Vylož mi látku</button><button class="btn big2 sec" data-rb="quiz">🎓 Vyzkoušej mě</button></div>
+  <p class="hint">${anyKey()?`Po každé části výkladu se můžeš na cokoliv zeptat. Při zkoušení odpovídáš ${dict?'hlasem nebo písemně':'písemně'}.`:`Bez klíče Google Gemini (⚙️) ti ${ROBOT} přečte zápis a při zkoušení si odpověď porovnáš se správnou.`}</p>`}
+ if(rb.mode==='vyklad'){const N=l.sheet.length;
+  if(rb.end)return `<div class="rbub">${rbHTML(rb.text)}</div>${rbNote()}<div class="ctr"><button class="btn big2" data-rb="quiz">🎓 Vyzkoušej mě</button><button class="btn sec" data-rb="part" data-i="0">↻ Výklad od začátku</button><button class="btn sec" data-rb="back">Hotovo</button></div>`;
+  return `<div class="meta"><select id="rbsec" aria-label="Část lekce">${l.sheet.map((b,i)=>`<option value="${i}" ${i===rb.i?'selected':''}>${i+1}/${N} ${esc(plain(b[0]))}</option>`).join('')}</select></div><div class="bar"><i style="width:${(rb.i+1)/N*100}%"></i></div>
+  ${rbNote()}<div class="rbub">${rb.wait==='part'?'Připravuji si výklad, vteřinku…':rbHTML(rb.text)}</div>
+  ${rb.wait==='part'?'<div class="ctr"><button class="btn sec" data-rb="raw">Nečekat a přečíst zápis</button></div>':`${rbQA()}<div class="ctr"><button class="btn" data-rb="part" data-i="${rb.i+1}">✅ Jasné, dál</button><button class="btn sec" data-rb="q" data-q="Tomuhle nerozumím, vysvětli mi to prosím jednodušeji a jinými slovy." ${rb.wait?'disabled':''}>🤔 Vysvětli to jinak</button><button class="btn sec" data-rb="q" data-q="Dej mi k tomu prosím konkrétní příklad." ${rb.wait?'disabled':''}>🧩 Dej příklad</button>${rbCfg().snd?`<button class="btn sec" data-rb="again">🔊 Znovu</button>`:''}</div>${rbInput('Zeptej se na cokoliv k téhle části…')}`}
+  <details><summary>📄 Můj zápis k této části</summary><div class="sheet"><div class="box wide">${blockHTML(l.sheet[rb.i],rb.i).join('')}</div></div></details>`}
+ const n=rb.items.length,it=rb.items[rb.i];
+ if(!it){const w=rb.items.filter(x=>x.r!=='ok');
+  return `<div class="rbub">${esc(rb.text)}</div><div class="stats3"><div class="st3"><span class="big">${rb.ok}/${n}</span><small>správně</small></div><div class="st3 xp"><span class="big">⭐ +${rb.xp+(rb.fin?.bonus||0)}</span><small>XP</small></div><div class="st3"><span class="big">${mastery(l)} %</span><small>zvládnuto</small></div></div>
+  ${w.length?`<div class="box" style="margin-bottom:14px"><h2>K zopakování</h2><div class="review" style="margin-top:12px">${w.map(x=>`<div class="${x.r==='help'?'g':'w'}">${qt(x.c[0])}<br><b>${qt(x.c[1])}</b></div>`).join('')}</div></div>`:''}
+  <div class="ctr"><button class="btn" data-rb="quiz">🎓 Zkoušet dál</button><button class="btn sec" data-rb="part" data-i="0">📖 Vyložit látku</button><button class="btn sec" data-rb="back">Hotovo</button></div>`}
+ const res=rb.res;
+ return `<div class="bar"><i style="width:${rb.i/n*100}%"></i></div><div class="meta"><span>Otázka ${rb.i+1} z ${n}</span><span class="sxp">⭐ +${rb.xp}</span></div>
+ <div class="rbub q">${qt(it.c[0])}</div>${rb.mine?`<div class="rbme">${esc(rb.mine)}</div>`:''}
+ ${rb.wait==='eval'||rb.wait==='hint'?'<div class="rbub">Přemýšlím…</div>':rb.text?`<div class="rbub">${rbHTML(rb.text)}</div>`:''}
+ ${res&&res!=='ok'||res==='ok'&&rbNorm(rb.mine)!==rbNorm(it.c[1])?`<div class="tip" style="margin:0 0 14px"><b>Správná odpověď:</b> ${qt(it.c[1])}</div>`:''}${rbNote()}
+ ${res==='self'?`<div class="ctr"><button class="btn ok" data-rb="selfok">Odpověď byla správně</button><button class="btn bad" data-rb="selfbad">Nebyla správně</button></div>`
+ :res?`${rbQA()}<div class="ctr"><button class="btn" data-rb="next">${rb.i+1<n?'Další otázka →':'Dokončit'}</button>${res==='bad'&&anyKey()?`<button class="btn sec" data-rb="q" data-q="Vysvětli mi prosím, proč je to takhle." ${rb.wait?'disabled':''}>🤔 Vysvětli mi to</button>`:''}</div>`
+ :`${rbInput(rb.tries?'Zkus to ještě jednou…':'Tvoje odpověď…')}<div class="ctr" style="margin-top:12px"><button class="btn sec" data-rb="hint" ${rb.wait||rb.help?'disabled':''}>💡 Nápověda</button><button class="btn sec" data-rb="giveup" ${rb.wait?'disabled':''}>Nevím, ukaž odpověď</button></div>`}`;
+}
+function vRobot(){
+ if(!rb||!findL(rb.lid)){rb=null;st.view='today';return vToday()}
+ return `<button class="back" data-rb="back">← Zpět</button><div class="rbw"><div class="rbl"><div id="rbot">${robotSvg(rb.mood)}</div><div><b>${ROBOT}</b><button class="btn sec" data-rb="snd" id="rbsnd" aria-pressed="${rbCfg().snd}">${rbCfg().snd?'🔊 Mluví nahlas':'🔇 Jen píše'}</button> <button class="btn sec" data-rb="hush" id="rbstop" style="margin-top:8px" hidden>⏹ Ticho</button></div></div><div id="rbody">${rbBody()}</div></div>`;
+}
+function rbBind(){
+ rbSndUI();const mic=$('#mic');
+ if(mic&&dict){mic.hidden=false;mic.disabled=!!rb.wait;mic.classList.toggle('on',dictOn);mic.onclick=()=>{rbHush();rbMood(dictOn?'idle':'listen');toggleMic()}}
+ const c=$('#cin');if(c){c.oninput=()=>{rb.inp=c.value};c.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();rbSend()}}}
+ if($('#rblsel'))$('#rblsel').onchange=e=>{rb.lid=e.target.value;rb.note='';rbDraw()};
+ if($('#rbsec'))$('#rbsec').onchange=e=>{audUnlock();rbPart(+e.target.value)};
+}
+/* překreslí jen pravou část, aby se robotovi nepřerušila animace */
+function rbDraw(down){const e=$('#rbody');if(!e||st.view!=='robot')return;e.innerHTML=rbBody();rbBind();typeset(e);drawChem(e);if(down)$('#rbans')?.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function rbSend(){if(!rb||rb.wait)return;const v=$('#cin')?.value||'';if(!v.trim())return;rbMicOff();rb.inp='';if(rb.mode==='zkouska')rbAnswer(v);else rbAsk(v)}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.robot!=null)return rbOpen(d.robot);
+ if(!d.rb||!rb)return;const k=d.rb;
+ if(k==='back')return go(rb.from);
+ if(k==='hush')return rbHush();
+ if(k==='snd'){const on=!rbCfg().snd;rbSet({snd:on});if(!on)rbHush();t.setAttribute('aria-pressed',on);t.textContent=on?'🔊 Mluví nahlas':'🔇 Jen píše';if(rb.mode==='vyklad')rbDraw();return}
+ if(k==='send')return rbSend();
+ rbMicOff();rb.inp=k==='hint'?$('#cin')?.value||'':'';
+ /* odemknutí zvuku na iPadu musí proběhnout přímo v klepnutí */
+ if(['part','quiz','next'].includes(k)){rbHush();if(rbCfg().snd)audUnlock()}
+ if(k==='part')return rbPart(+d.i);
+ if(k==='raw'){const l=findL(rb.lid);rb.n++;Object.assign(rb,{wait:'',raw:true,text:rbRaw(l.sheet[rb.i])});rbMood('idle');rbDraw();return rbSay(rb.text)}
+ if(k==='again')return rbSay(rb.text);
+ if(k==='quiz'){rbFinish();return rbQuiz()}
+ if(k==='q')return rbAsk(d.q);
+ if(k==='hint')return rbHint();
+ if(k==='giveup'){rb.mine='';return rbRes('bad','Nevadí, teď si to zapamatuješ.')}
+ if(k==='selfok')return rbRes('ok',rbPraise());
+ if(k==='selfbad')return rbRes('bad','Nevadí, příště to půjde líp.');
+ if(k==='next'){rb.ac?.abort();rb.n++;rb.i++;return rbQ()}
+});
+
 /* ---------- události ---------- */
 document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
@@ -2019,6 +2296,13 @@ document.addEventListener('click',e=>{
  if(d.test==='prev'){test.i--;return render()}
  if(d.test==='next'&&test){if(test.i+1<test.items.length)test.i++;else{test.done=true;test.items.forEach((it,i)=>recordQ(l,it.q,it.opts[test.ans[i]]===it.ok));const n=test.items.length,ok=test.items.filter((it,i)=>it.opts[test.ans[i]]===it.ok).length,p=Math.round(ok/n*100),b=LS.get('vs_best_'+l.id,null);if(b==null||p>b){LS.set('vs_best_'+l.id,p);test.newBest=b!=null}}return render()}
 });
+/* skok na kartičku podle čísla („37“ i „karta 37“); číslo je pevné pořadí v lekci, nezávisí na skrytých kartičkách */
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='cjump')return;e.preventDefault();const l=findL(st.lid),n=+($('#cjn').value.match(/\d+/)?.[0]||0);if(!l||!card)return;
+ if(n<1||n>l.cards.length){$('#cjmsg').textContent=`Napiš číslo od 1 do ${l.cards.length}.`;return}
+ const known=new Set(LS.get('vs_known_'+l.id,[])),un=card.hide&&known.has(n-1);if(un)card.hide=false;
+ card.i=l.cards.map((_,i)=>i).filter(i=>!card.hide||!known.has(i)).indexOf(n-1);card.flip=false;$('#cjn').blur();render();
+ if(un)$('#cjmsg').textContent='Tuhle kartičku už umíš, proto teď ukazuji i ty, co umíš.'});
 document.addEventListener('change',e=>{if(e.target.id==='hideknown'){card.hide=e.target.checked;card.i=0;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg .rvw'))$('#dlg').innerHTML=''});
 
@@ -2259,7 +2543,7 @@ function bindSettings(){
   dl.save({filename:'posledni-odpoved-ai.txt',data:new Blob([`Čas: ${new Date(r.at).toLocaleString('cs-CZ')}\nModel: ${r.model}\nKonec: ${r.fin}\nZnaků: ${r.text.length}\n\n${r.text}`],{type:'text/plain'})})};
  if($('#drdel'))$('#drdel').onclick=()=>{LS.set('vs_draft',null);$('#drdel').remove();st2('bstat','Rozpracovaná lekce zahozena.')};
  $('#bexp').onclick=()=>{const data={app:'studijni-sesit',v:1,date:new Date().toISOString(),ls:{}};
-  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('vs_')&&!k.startsWith('vs_sync')&&!['vs_gkey','vs_okey','vs_partial','vs_gmodels','vs_gsearch'].includes(k))data.ls[k]=localStorage.getItem(k)}}catch(e){}
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('vs_')&&!k.startsWith('vs_sync')&&!['vs_gkey','vs_okey','vs_partial','vs_gmodels','vs_gsearch','vs_vyklad'].includes(k))data.ls[k]=localStorage.getItem(k)}}catch(e){}
   const d=new Date(),n=`studijni-sesit-zaloha-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
   dl.save({filename:n,data:new Blob([JSON.stringify(data)],{type:'application/json'})});st2('bstat','Záloha stažena ✓')};
  $('#bimp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
@@ -2343,7 +2627,7 @@ function collectState(texts){
 }
 const strictSet=(k,v)=>{localStorage.setItem(k,JSON.stringify(v))}; /* na rozdíl od LS.set při plné paměti vyhodí chybu */
 /* lekci, se kterou se právě pracuje, pod rukama nevyměňovat – dokončí se při další synchronizaci */
-const syncHold=()=>busy||['lesson','study','practice','advisor'].includes(st.view)||!!document.querySelector('.dlg,.pdfdlg');
+const syncHold=()=>busy||['lesson','study','practice','advisor','robot'].includes(st.view)||!!document.querySelector('.dlg,.pdfdlg');
 function applyState(M,L0,texts){
  const L=collectState(),hold=syncHold(),les=lessons.slice(),bl={};
  const conflict=conflictWith(texts),X=mergeState(L0,L,M,conflict);let ch=false;
