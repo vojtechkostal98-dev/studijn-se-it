@@ -7,6 +7,10 @@
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Studijní sešit</title>
+<link rel="icon" type="image/png" sizes="32x32" href="ikony/ikona-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="ikony/ikona-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="ikony/ikona-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sešit"><meta name="theme-color" content="#fbf8f3">
 <meta name="claude:search" content="Osobní studijní aplikace se složkami předmětů, lekcemi s přehledem, otáčecími kartičkami, kvízem a testem se známkou. AI tvůrce vyrobí lekci z fotek nebo textu školních zápisů, AI poradce vysvětluje látku jako trpělivý doučovatel. Velké barevné dlaždice, světlý i tmavý režim, podobné kartičkové aplikaci na učení.">
@@ -427,7 +431,7 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}this.onset?.(k)}};
-const APP_VER='2026-12-27.4';
+const APP_VER='2026-12-27.5';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* strukturní vzorec uvnitř textu: <smiles>CCO</smiles> → místo, do kterého kreslí drawChem() */

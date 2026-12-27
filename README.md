@@ -1,6 +1,6 @@
 # Studijní sešit – tabletová verze
 
-Statický web (jediný soubor `index.html`), bez build kroku.
+Statický web (aplikace je celá v `index.html`), bez build kroku. Ikona na plochu: `manifest.webmanifest` a složka `ikony/`.
 
 Nasazení: GitHub Pages z větve `main`, kořenová složka (soubor `.nojekyll` vypíná Jekyll). Funguje i na podcestě `/studijn-se-it/`, aplikace nepoužívá absolutní cesty.
 
