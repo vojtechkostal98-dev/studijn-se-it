@@ -12,6 +12,12 @@ Nepovinná, zapíná se v ⚙️. Data se ukládají do samostatného **soukrom�
 
 Chyby, radar, denní úkoly, záchrana série a poslech jsou popsané u bloku „PROCVIČOVÁNÍ CHYB, RADAR, DENNÍ ÚKOLY A ZÁCHRANA SÉRIE“ v `index.html`. Nově se ukládá jen `vs_daily` (synchronizuje se).
 
+Odpovědi v záložkách Kartičky, Kvíz a Test se započítávají do opakování i do dnešního cíle plánu (`planCard()`, `planQ()`).
+
+## Známky ze školy
+
+Zapisují se do `vs_exams` (synchronizuje se). Označená témata, která nešla, se vrátí mezi chyby a lze pro ně založit opravný plán (`fix`, `opr` ve `vs_plans`). Popis u bloku „ZNÁMKY ZE ŠKOLY“ v `index.html`.
+
 ## Hlas a animace
 
 Poslech čte jeden ze šesti hlasů Gemini (modely `gemini-3.8-flash-tts` a `gemini-3.8-flash-lite-tts`, u obou Google uvádí češtinu) nebo hlas zařízení. Nahrávky se ukládají do IndexedDB `vs_hlas` (nejvýš 250 MB, nejstarší se mažou) a nesynchronizují se. Bez klíče, při vyčerpaném limitu nebo chybě čte hlas zařízení. Animace vypíná `vs_anim` v ⚙️ a systémové omezení pohybu.
