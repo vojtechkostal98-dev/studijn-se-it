@@ -272,7 +272,7 @@ mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
 .bdg.pop{display:flex}.sprog .bar i{background:linear-gradient(90deg,var(--ok),#69db7c)}
 .sxp{font-weight:800;white-space:nowrap}
 .scard{--h:250;min-height:260px;border-radius:var(--r);padding:28px 24px;background:light-dark(oklch(96% .04 var(--h)),oklch(27% .06 var(--h)));border:2px solid light-dark(oklch(85% .08 var(--h)),oklch(42% .08 var(--h)));display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;font-size:21px;animation:pin .35s ease both}
-.scard.flip{animation:flipin .35s ease both}
+.scard.flip{animation:flipin .22s ease-out both}
 .slab{font-size:14px;color:var(--mut);font-weight:700}
 .sq{font-weight:700}.sa{padding-top:14px;border-top:2px dashed var(--line);width:100%}
 .btn.big2{min-height:60px;font-size:19px;padding:0 28px;border-radius:20px}
@@ -300,10 +300,25 @@ mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
 @keyframes fall{to{top:110%;transform:rotate(calc(var(--r) + 540deg))}}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes pin{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
-@keyframes flipin{from{transform:rotateX(70deg);opacity:.3}to{transform:none;opacity:1}}
+@keyframes flipin{from{transform:perspective(1200px) rotateY(-90deg)}to{transform:perspective(1200px) rotateY(0)}}
 @keyframes pulse{50%{transform:scale(1.06)}}
 @media (max-width:560px){.stats3{gap:8px}.st3{padding:10px}.ptop{flex-direction:column-reverse;align-items:stretch}.pring{align-self:center}}
-@media (prefers-reduced-motion:reduce){.pcard,.scard,.pop,.pcount.hot,.confetti i{animation:none}.confetti{display:none}}
+/* ---- animace (vypínač v ⚙: data-anim=off) a výběr hlasu ---- */
+.ghost{position:fixed;z-index:15;margin:0;pointer-events:none;max-width:none}
+.ans:not(:has(.wrong)) .good{animation:glow .7s ease-out}.ans .wrong{animation:shake .4s ease-in-out}
+.pts{position:fixed;z-index:16;pointer-events:none;font-family:var(--hd);font-weight:800;font-size:24px;color:var(--ok);animation:pts 1s ease-out both}
+.flame{display:inline-block;transform-origin:50% 90%;animation:flame 1.5s ease-in-out infinite}.flame.big3{line-height:1.1;display:block}
+.opening .bar i,.opening .lvl i,.opening .rbar{animation:fillin .8s .1s ease-out both}.opening .ring circle:nth-of-type(2){animation:ringin .9s .1s ease-out both}
+.opening .rad:nth-child(2) .rbar{animation-delay:.2s}.opening .rad:nth-child(3) .rbar{animation-delay:.3s}.opening .rad:nth-child(4) .rbar{animation-delay:.4s}.opening .rad:nth-child(n+5) .rbar{animation-delay:.5s}
+@keyframes glow{0%{box-shadow:0 0 0 0 var(--ok)}40%{box-shadow:0 0 22px 2px color-mix(in srgb,var(--ok) 60%,transparent);transform:scale(1.02)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes pts{0%{transform:translateY(8px) scale(.5);opacity:0}25%{transform:translateY(-8px) scale(1.15);opacity:1}100%{transform:translateY(-46px);opacity:0}}
+@keyframes flame{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.07,1.12) rotate(2deg)}}
+@keyframes fillin{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes ringin{from{stroke-dashoffset:var(--c)}}
+:root[data-anim=off] *,:root[data-anim=off] *::before,:root[data-anim=off] *::after{animation:none!important;transition:none!important}:root[data-anim=off] .confetti{display:none}
+.vox button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;border-radius:16px;padding:6px 14px;line-height:1.2}.vox small{font-weight:400;opacity:.8}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}.confetti{display:none}}
 </style>
 <script>
 window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'local'},startup:{typeset:false}};
@@ -372,7 +387,7 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}this.onset?.(k)}};
-const APP_VER='2026-12-26.4';
+const APP_VER='2026-12-27.1';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich0=t=>{let h=esc(t);if(h.includes('**'))return h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=h.match(/^([^:]{2,45}):\s/);return m&&!/\\\(/.test(m[1])?'<b>'+m[1]+':</b>'+h.slice(m[1].length+1):h};
@@ -403,6 +418,28 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const $=s=>document.querySelector(s);
 const app=$('#app');
 
+/* ---------- animace: krátké, nikdy nezdržují ukládání odpovědi ani další krok ---------- */
+const animSet=()=>{if(LS.get('vs_anim',true))delete document.documentElement.dataset.anim;else document.documentElement.dataset.anim='off'};animSet();
+const animOn=()=>LS.get('vs_anim',true)&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&!!Element.prototype.animate;
+/* odlétá kopie kartičky, pod ní je hned připravená další */
+function flyCard(yes){
+ const el=$('.scard')||$('#fc');if(!el||!animOn())return;const r=el.getBoundingClientRect(),g=el.cloneNode(true);
+ g.removeAttribute('id');g.setAttribute('aria-hidden','true');g.classList.add('ghost');g.style.cssText+=`;animation:none;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.body.appendChild(g);
+ const a=g.animate(yes?[{transform:'none',opacity:1},{transform:`translateX(${innerWidth-r.left}px) rotate(14deg)`,opacity:.6}]
+  :[{transform:'none',opacity:1},{transform:'translateX(-28%) rotate(-7deg) scale(.92)',opacity:1,offset:.45},{transform:'translate(0,30px) scale(.6)',opacity:0}],{duration:yes?380:480,easing:'ease-in'});
+ const end=()=>g.remove();a.onfinish=a.oncancel=end;setTimeout(end,900);
+}
+function flipCard(done){const el=$('.scard');if(!el||!animOn())return done();if(el.dataset.fl)return;el.dataset.fl=1;
+ el.style.animation='none';el.animate([{transform:'perspective(1200px) rotateY(0)'},{transform:'perspective(1200px) rotateY(90deg)'}],{duration:150,easing:'ease-in',fill:'forwards'});setTimeout(()=>{if(el.isConnected)done()},150)}
+function popPts(t){const el=$('.ans .good');if(!el||!animOn())return;const r=el.getBoundingClientRect(),p=document.createElement('div');p.className='pts';p.setAttribute('aria-hidden','true');p.textContent=t;
+ p.style.left=Math.max(8,r.right-96)+'px';p.style.top=r.top+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),1000)}
+/* plamínek roste s délkou série, největší je od 30 dní */
+const flame=(n,base,grow)=>`<span class="flame${grow>30?' big3':''}" style="font-size:${Math.round(base+grow*Math.sqrt(Math.min(n,30)/30))}px" aria-hidden="true">🔥</span>`;
+/* ukazatele se plní jen při otevření obrazovky, ne při každém překreslení */
+let openKey='',openTm=0;
+function openAnim(){const k=[st.view,st.view==='lesson'?st.lid+st.tab:'',ss?.phase,!!pr?.fin].join('|');clearTimeout(openTm);
+ app.classList.toggle('opening',k!==openKey);if(k!==openKey)openTm=setTimeout(()=>app.classList.remove('opening'),1500);openKey=k}
+
 let lessons=LS.get('vs_lessons',[]);
 /* jednorázový úklid už uložených lekcí (zbytky značek a závorek z AI) */
 {const deep=(v,k)=>k==='svg'||k==='formula'||k==='id'?v:typeof v==='string'?cleanAI(v):Array.isArray(v)?v.map(x=>deep(x)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([kk,x])=>[kk,deep(x,kk)])):v;
@@ -429,7 +466,7 @@ function render(){
  if(v==='creator')bindCreator();
  if(v==='advisor')bindAdvisor();
  if(v==='settings')bindSettings();
- typeset(app);drawChem(app);
+ openAnim();typeset(app);drawChem(app);
 }
 
 function vHome(){
@@ -1321,7 +1358,7 @@ function todayGoal(l,p){
 }
 /* ---------- grafika ---------- */
 const ring=(p,size=96,stroke=10,col='var(--acc)',label='')=>{const r=(size-stroke)/2,c=2*Math.PI*r;
- return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="${stroke}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.max(0,Math.min(1,p)))}" transform="rotate(-90 ${size/2} ${size/2})" style="transition:stroke-dashoffset .8s ease"/>${label?`<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="${size/4.2}" font-weight="700" fill="currentColor">${label}</text>`:''}</svg>`};
+ return `<svg class="ring" style="--c:${c}" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="${stroke}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.max(0,Math.min(1,p)))}" transform="rotate(-90 ${size/2} ${size/2})" style="transition:stroke-dashoffset .8s ease"/>${label?`<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="${size/4.2}" font-weight="700" fill="currentColor">${label}</text>`:''}</svg>`};
 const BADGES=[['plan','📅','Plánovač','První studijní plán'],['s3','🔥','3 dny v řadě','Série 3 dní'],['s7','🔥','Týden v řadě','Série 7 dní'],['s14','🏅','14 dní v řadě','Série 14 dní'],['s30','🏆','Měsíc v řadě','Série 30 dní'],
  ['xp100','⭐','100 XP','Prvních 100 XP'],['xp500','🌟','500 XP','500 XP'],['xp1000','💫','1000 XP','1000 XP'],['m80','🎯','Skoro mistr','Lekce na 80 %'],['m100','👑','Mistr lekce','Lekce na 100 %'],['t90','📝','Výborný test','Test na 90 % a víc']];
 function checkBadges(st){const got=new Set(st.badges),nw=[];const add=id=>{if(!got.has(id)){got.add(id);nw.push(id)}};
@@ -1338,7 +1375,7 @@ function vToday(){
  const items=Object.entries(plans).map(([id,p])=>({l:findL(id),p})).filter(x=>x.l).sort((x,y)=>x.p.exam.localeCompare(y.p.exam));
  const head=`<div class="hero"><div><h1>🎯 Dnes</h1><p>${pday(today).toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long'})}</p>${synChip()}</div></div>
  <div class="stats3">
-  <div class="st3 fire"><span class="big">🔥 ${sk.n}</span><small>${pl(sk.n,'den','dny','dní')} v řadě</small>${sk.note?`<small class="fz" title="Jeden vynechaný den za ${FZ_GAP} dní sérii nepřeruší.">${sk.note}</small>`:''}</div>
+  <div class="st3 fire"><span class="big">${flame(sk.n,22,16)} ${sk.n}</span><small>${pl(sk.n,'den','dny','dní')} v řadě</small>${sk.note?`<small class="fz" title="Jeden vynechaný den za ${FZ_GAP} dní sérii nepřeruší.">${sk.note}</small>`:''}</div>
   <div class="st3 xp"><span class="big">⭐ ${st0.xp}</span><small>XP · úroveň ${lv}</small><div class="lvl"><i style="width:${Math.round((st0.xp-a)/(b-a)*100)}%"></i></div></div>
   <div class="st3 bd"><span class="big">🏅 ${st0.badges.length}</span><small>${pl(st0.badges.length,'odznak','odznaky','odznaků')}</small></div>
  </div>${quickRow()}${tasksBox()}`;
@@ -1443,7 +1480,7 @@ function vStudy(){
  const f=ss.fin,m=mastery(l),stt=getStats();
  return `<div class="sdone"><div class="confetti" aria-hidden="true">${Array.from({length:28},(_,i)=>`<i style="--x:${Math.random()*100}%;--d:${(Math.random()*1.2+0.6).toFixed(2)}s;--r:${Math.round(Math.random()*360)}deg;--c:${['#4b3fd1','#18864b','#e9b949','#e0457b','#0b84d8'][i%5]}"></i>`).join('')}</div>
   <div class="pop">${ring(f.g?f.g.pct:1,140,14,'var(--ok)',f.g&&f.g.pct<1?Math.round(f.g.pct*100)+'%':'🎉')}</div>
-  <h1>${f.g&&f.g.pct<1?'Dobrá práce!':'Dnešní cíl splněn!'}</h1>
+  ${stt.streak?flame(stt.streak,44,76):''}<h1>${f.g&&f.g.pct<1?'Dobrá práce!':'Dnešní cíl splněn!'}</h1>
   <div class="stats3"><div class="st3 xp"><span class="big">⭐ +${ss.xp+f.bonus}</span><small>XP${f.bonus?' (včetně bonusu +'+f.bonus+')':''}</small></div><div class="st3 fire"><span class="big">🔥 ${stt.streak}</span><small>${pl(stt.streak,'den','dny','dní')} v řadě</small></div><div class="st3"><span class="big">${m} %</span><small>zvládnuto</small></div></div>
   ${f.nw.length?`<div class="box" style="margin-top:14px"><h2>Nové odznaky</h2><div class="badges">${f.nw.map(id=>{const b=BADGES.find(x=>x[0]===id);return `<div class="bdg on pop"><span>${b[1]}</span><small>${esc(b[2])}</small></div>`}).join('')}</div></div>`:''}
   <p style="color:var(--mut)">${ss.nc} ${pl(ss.nc,'kartička','kartičky','kartiček')} · ${ss.qz.score}/${ss.qz.items.length} správně</p>
@@ -1456,10 +1493,10 @@ document.addEventListener('click',e=>{
  if(d.ics){e.stopImmediatePropagation();return icsExport(d.ics==='all'?Object.keys(getPlans()):[d.ics])}
  if(d.ptest){e.stopImmediatePropagation();return go({view:'lesson',lid:d.ptest,subj:findL(d.ptest)?.subject,tab:'test'})}
  if(d.study){e.stopImmediatePropagation();return startStudy(findL(d.study))}
- if(d.ssq!=null&&ss&&ss.qz.pick==null){const it=ss.qz.items[ss.qz.i];ss.qz.pick=+d.ssq;const ok=it.opts[ss.qz.pick]===it.ok;if(ok)ss.qz.score++;recordQ(findL(ss.lid),it.q,ok);const xp=ok?10:2;ss.xp+=xp;ss.nq++;addProgress(ss.lid,'qs',1,xp);return render()}
+ if(d.ssq!=null&&ss&&ss.qz.pick==null){const it=ss.qz.items[ss.qz.i];ss.qz.pick=+d.ssq;const ok=it.opts[ss.qz.pick]===it.ok;if(ok)ss.qz.score++;recordQ(findL(ss.lid),it.q,ok);const xp=ok?10:2;ss.xp+=xp;ss.nq++;addProgress(ss.lid,'qs',1,xp);render();if(ok)popPts(`+${xp} XP`);return}
  if(!d.ss||!ss)return;const l=findL(ss.lid);
- if(d.ss==='flip'){ss.flip=true;return render()}
- if(d.ss==='yes'||d.ss==='no'){const idx=ss.queue[ss.i],c=l.cards[idx];srsMark(l,c,d.ss==='yes');if(d.ss==='no'&&!ss.again.has(idx)){ss.again.add(idx);ss.queue.push(idx)}
+ if(d.ss==='flip')return flipCard(()=>{if(ss){ss.flip=true;render()}});
+ if(d.ss==='yes'||d.ss==='no'){flyCard(d.ss==='yes');const idx=ss.queue[ss.i],c=l.cards[idx];srsMark(l,c,d.ss==='yes');if(d.ss==='no'&&!ss.again.has(idx)){ss.again.add(idx);ss.queue.push(idx)}
   const xp=d.ss==='yes'?5:1;ss.xp+=xp;if(!ss.seen.has(idx)){ss.seen.add(idx);ss.nc++;addProgress(l.id,'cards',1,xp)}else addProgress(l.id,'cards',0,xp)
   ss.i++;ss.flip=false;if(ss.i>=ss.queue.length)ss.phase=ss.qz.items.length?'quiz':'done';return render()}
  if(d.ss==='qnext'){ss.qz.i++;ss.qz.pick=null;if(ss.qz.i>=ss.qz.items.length)ss.phase='done';return render()}
@@ -1630,7 +1667,7 @@ function vRadar(l){
  <p class="hint">Kartičky a otázky přiřazuje k tématům aplikace sama podle společných slov, výjimečně se proto některá může objevit u sousedního tématu.</p>`;
 }
 
-/* ---------- Poslech lekce: čte hlas v zařízení, zdarma a bez AI ---------- */
+/* ---------- Poslech lekce: text k předčítání (stejný pro hlas Gemini i hlas zařízení) ---------- */
 const UNITS={V:['volt','volty','voltů','voltu'],A:['ampér','ampéry','ampérů','ampéru'],mA:['miliampér','miliampéry','miliampérů','miliampéru'],W:['watt','watty','wattů','wattu'],J:['joule','jouly','joulů','joulu'],N:['newton','newtony','newtonů','newtonu'],'Ω':['ohm','ohmy','ohmů','ohmu'],'kΩ':['kiloohm','kiloohmy','kiloohmů','kiloohmu']};
 const MSAY={cdot:'krát',times:'krát',div:'děleno',pm:'plus minus',leq:'je menší nebo rovno',le:'je menší nebo rovno',geq:'je větší nebo rovno',ge:'je větší nebo rovno',neq:'se nerovná',ne:'se nerovná',approx:'je přibližně',doteq:'je přibližně',sim:'je úměrné',propto:'je úměrné',to:'přechází na',rightarrow:'přechází na',longrightarrow:'přechází na',Rightarrow:'z toho plyne',Leftrightarrow:'právě když',infty:'nekonečno',alpha:'alfa',beta:'beta',gamma:'gama',delta:'delta',Delta:'delta',lambda:'lambda',mu:'mí',nu:'ný',pi:'pí',rho:'ró',sigma:'sigma',tau:'tau',varphi:'fí',phi:'fí',Phi:'fí',omega:'omega',eta:'éta',theta:'théta',varepsilon:'epsilon',epsilon:'epsilon',sum:'suma',int:'integrál',sin:'sinus',cos:'kosinus',tan:'tangens',log:'logaritmus',ln:'přirozený logaritmus',in:'náleží do',cup:'sjednoceno s',cap:'průnik'};
 function sayMath(m){
@@ -1673,14 +1710,137 @@ let lp=null,lpWake=null;
 const RATES=[.8,.9,1,1.15,1.3,1.5];
 const czVoice=()=>{const v=speechSynthesis.getVoices();return {any:v.length>0,cs:v.find(x=>/^cs/i.test(x.lang||''))}};
 function lpLoad(l,mode){lp={lid:l.id,mode,P:lisText(l,mode),p:0,k:0,on:false,run:0}}
+
+/* ---------- hlas Gemini: namluví se jednou a uloží do zařízení (IndexedDB vs_hlas) ----------
+   Jen modely, u nichž Google uvádí češtinu. Bezplatný limit je v jednotkách až desítkách žádostí denně
+   zvlášť pro každý model, proto dlouhé úseky a ukázky hlasů přes jiný model než lekce. Selže-li hlas Gemini, čte dál hlas zařízení. */
+const TTS_M=['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts'],TTS_LEN=3000,TTS_MAX=250e6;
+const VOICES=[['Achird','přátelský'],['Sulafat','vřelý'],['Iapetus','jasný, zřetelný'],['Charon','informativní'],['Leda','mladistvý'],['Puck','veselý']];
+const TTS_SMP='Ahoj! Dnes si spolu zopakujeme Ohmův zákon. Proud je přímo úměrný napětí a nepřímo úměrný odporu. Neboj, zvládneme to krůček po krůčku.';
+const voice=()=>{const v=LS.get('vs_voice','Achird');return gKey()&&VOICES.some(x=>x[0]===v)?v:''};
+const tdb=()=>tdb.p||(tdb.p=new Promise((res,rej)=>{const r=indexedDB.open('vs_hlas',1);r.onupgradeneeded=()=>{r.result.createObjectStore('a');r.result.createObjectStore('m',{keyPath:'k'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tReq=async(store,mode,f)=>{const d=await tdb();return new Promise((res,rej)=>{const t=d.transaction(store,mode),q=f(t.objectStore(store));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)})};
+const tMem=new Map(),tRun=new Map();
+async function tLoad(k){if(tMem.has(k))return tMem.get(k);
+ try{const w=await tReq('a','readonly',s=>s.get(k));if(w)tReq('m','readwrite',s=>s.put({k,n:w.byteLength,at:Date.now(),smp:k.endsWith('|ukazka')})).catch(()=>{});return w}catch(e){}}
+async function tSave(k,w){
+ tMem.set(k,w);if(tMem.size>3)tMem.delete(tMem.keys().next().value);
+ try{const m=(await tReq('m','readonly',s=>s.getAll())).filter(x=>!x.smp).sort((a,b)=>a.at-b.at);let sum=m.reduce((a,x)=>a+x.n,w.byteLength);
+  while(sum>TTS_MAX&&m.length){const x=m.shift();sum-=x.n;await tDrop(x.k)}
+  await tReq('a','readwrite',s=>s.put(w,k));await tReq('m','readwrite',s=>s.put({k,n:w.byteLength,at:Date.now(),smp:k.endsWith('|ukazka')}));navigator.storage?.persist?.().catch(()=>{})}catch(e){}}
+const tDrop=async k=>{await tReq('a','readwrite',s=>s.delete(k));await tReq('m','readwrite',s=>s.delete(k))};
+const tSize=async()=>{try{return (await tReq('m','readonly',s=>s.getAll())).reduce((a,x)=>a+x.n,0)}catch(e){return 0}};
+const tClear=async()=>{tMem.clear();await tReq('a','readwrite',s=>s.clear());await tReq('m','readwrite',s=>s.clear())};
+/* odpověď je buď hotový WAV, nebo holé vzorky PCM 16 bit */
+function toWav(b64s,mime){
+ const u=Uint8Array.from(atob(b64s),c=>c.charCodeAt(0));if(u[0]===82&&u[1]===73&&u[2]===70&&u[3]===70)return u.buffer;
+ const rate=+(/rate=(\d+)/.exec(mime||'')?.[1]||24000),n=u.length&~1,o=new Uint8Array(44+n),v=new DataView(o.buffer),w=(p,s)=>{for(let i=0;i<s.length;i++)o[p+i]=s.charCodeAt(i)};
+ w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n,true);o.set(u.subarray(0,n),44);return o.buffer;
+}
+function wavPcm(buf){
+ const v=new DataView(buf);let p=12,rate=24000,ch=1;
+ while(p+8<=buf.byteLength){const id=String.fromCharCode(v.getUint8(p),v.getUint8(p+1),v.getUint8(p+2),v.getUint8(p+3)),n=v.getUint32(p+4,true);
+  if(id==='fmt '){ch=v.getUint16(p+10,true)||1;rate=v.getUint32(p+12,true)}
+  if(id==='data'){const len=Math.min(n,buf.byteLength-p-8)&~1;return {rate:rate*ch,x:new Int16Array(buf.slice(p+8,p+8+len))}}
+  p+=8+n+(n&1)}
+ return {rate,x:new Int16Array(0)};
+}
+/* začátky odstavců v nahrávce: odhad podle délky textu, zpřesněný na nejbližší delší pauzu */
+function findCuts(buf,lens){
+ const {rate,x}=wavPcm(buf),F=Math.round(rate*.02),N=Math.floor(x.length/F),dur=x.length/rate,e=new Float32Array(N);let mx=0;
+ for(let i=0;i<N;i++){let a=0;for(let j=i*F;j<(i+1)*F;j+=4)a+=Math.abs(x[j]);e[i]=a/(F/4);if(e[i]>mx)mx=e[i]}
+ const gaps=[];for(let i=0,s=-1;i<=N;i++){if(i<N&&e[i]<mx*.03){if(s<0)s=i}else if(s>=0){if(i-s>=8)gaps.push([s*.02,i*.02]);s=-1}}
+ /* vybere rostoucí řadu pauz tak, aby délky odstavců co nejlépe odpovídaly délkám textu a pauzy byly co nejdelší */
+ const n=lens.length-1,sum=lens.reduce((a,b)=>a+b,0),ex=lens.map(v=>dur*v/sum),G=gaps.filter(([a,b])=>a>.1&&b<dur-.1),g=G.length;
+ if(g<n){let t=0;return lens.map((_,i)=>{const c=t;t+=ex[i];return c})}
+ const pen=(d,i)=>(d-ex[i])**2/(.15*ex[i]+.1),from=[];let cost=G.map(([a,b])=>pen(a,0)-4*Math.min(b-a,1));
+ for(let i=1;i<n;i++){const nx=[],fr=[];for(let j=0;j<g;j++){let bs=Infinity,bk=-1;for(let k=i-1;k<j;k++){const c=cost[k]+pen(G[j][0]-G[k][1],i);if(c<bs){bs=c;bk=k}}nx.push(bs-4*Math.min(G[j][1]-G[j][0],1));fr.push(bk)}cost=nx;from.push(fr)}
+ if(!n)return [0];
+ let j=0,bs=Infinity;for(let k=n-1;k<g;k++){const c=cost[k]+pen(dur-G[k][1],n);if(c<bs){bs=c;j=k}}
+ const cuts=[];for(let i=n-1;i>=0;i--){cuts.unshift(Math.max(0,G[j][1]-.08));if(i)j=from[i-1][j]}
+ return [0,...cuts];
+}
+/* denní limit Google obnovuje o půlnoci tichomořského času */
+const ttsDay=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
+const ttsOut=m=>LS.get('vs_ttsq',{})[m]===ttsDay()+keyTag(gKey());
+/* u starších tvarů rozhraní se pole jmenují jinak; při chybě 400 se zkusí další tvar a ten funkční se zapamatuje */
+const TTS_BODY=[(p,v)=>[{...p,speech_metadata:{style:TTS_STYLE}},{voice:v}],(p,v)=>[{...p,speech_metadata:{style:TTS_STYLE}},{prebuiltVoiceConfig:{voiceName:v}}],(p,v)=>[p,{prebuiltVoiceConfig:{voiceName:v}}]];
+const TTS_STYLE='native Czech speaker, warm and patient tutor, natural pace, clear articulation';
+let ttsForm=0;
+async function ttsCall(model,text,v){
+ for(;;ttsForm++){
+  const [part,vc]=TTS_BODY[ttsForm]({text},v),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),180000);
+  try{
+   let r,j;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':gKey()},
+    body:JSON.stringify({contents:[{role:'user',parts:[part]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:vc}}})});j=await r.json()}
+   catch(e){throw{code:ac.signal.aborted?'timeout':r?'overloaded':'net'}}
+   if(!r.ok){const m=JSON.stringify(j?.error||j||'');
+    if(r.status===400&&/API.?key/i.test(m)||r.status===401||r.status===403)throw{code:'bad_key'};
+    if(r.status===400&&ttsForm<TTS_BODY.length-1)continue;
+    if(r.status===429){if(/PerDay|per day|limit: 0\b/i.test(m)){LS.set('vs_ttsq',{...LS.get('vs_ttsq',{}),[model]:ttsDay()+keyTag(gKey())});throw{code:'day'}}throw{code:'minute'}}
+    throw{code:r.status===404?'no_model':r.status>=500?'overloaded':'http',detail:'HTTP '+r.status}}
+   const c=j.candidates?.[0],d=(c?.content?.parts||[]).map(p=>p.inlineData||p.inline_data).find(x=>x?.data);
+   if(!d)throw{code:'empty'};
+   const wav=toWav(d.data,d.mimeType||d.mime_type),{rate,x}=wavPcm(wav);
+   /* useknutou nahrávku neukládat: čeština se čte zhruba 14 znaků za sekundu */
+   if(c.finishReason==='MAX_TOKENS'||x.length/rate<text.length/14*.4)throw{code:'empty'};
+   return wav;
+  }finally{clearTimeout(tm)}
+ }
+}
+async function ttsGet(text,v,smp){
+ const k=v+'|'+hashStr(text)+(smp?'|ukazka':''),hit=await tLoad(k);if(hit)return hit;
+ if(tRun.has(k))return tRun.get(k);
+ const p=(async()=>{let err=null;const rank=['day','minute','overloaded','timeout','empty','http','no_model'];
+  for(const m of smp?[...TTS_M].reverse():TTS_M){
+   if(ttsOut(m)){err=err||{code:'day'};continue}
+   try{const w=await ttsCall(m,text,v);await tSave(k,w);return w}catch(e){if(e.code==='bad_key'||e.code==='net')throw e;if(!e.code)e={code:'http'};if(!err||rank.indexOf(e.code)<rank.indexOf(err.code))err=e}}
+  throw err})().finally(()=>tRun.delete(k));
+ tRun.set(k,p);return p;
+}
+const ttsWhy=e=>({day:'Bezplatný limit hlasů Gemini je pro dnešek vyčerpaný.',minute:'Hlasy Gemini jsou teď na minutu vytížené.',net:'Bez internetu nejde namluvit nový úsek.',bad_key:'Google nepřijal klíč z Nastavení (⚙️).',no_model:'Hlasy Gemini nejsou na tomto klíči dostupné.',timeout:'Hlas Gemini neodpověděl včas.',overloaded:'Hlasy Gemini jsou teď přetížené.'})[e?.code]||'Hlas Gemini teď nefunguje'+(e?.detail?` (${e.detail})`:'')+'.';
+const aud=new Audio();let audUrl='';aud.preload='auto';
+const audSrc=wav=>{if(audUrl)URL.revokeObjectURL(audUrl);audUrl=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));aud.src=audUrl};
+/* iPad dovolí pozdější přehrání jen prvku, který se spustil přímo po klepnutí → hned pustit ticho */
+function audUnlock(){aud.onended=aud.ontimeupdate=aud.onerror=aud.onloadedmetadata=null;audSrc(toWav(btoa('\0'.repeat(960))));aud.play().catch(()=>{});
+ try{if(!speechSynthesis.speaking)speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}}
+function lpChunks(P){const o=[];P.forEach((p,i)=>{const t=p.s.join(' ').replace(/[<>]/g,' '),c=o[o.length-1];if(c&&c.text.length+t.length<TTS_LEN){c.text+='\n\n'+t;c.lens.push(t.length);c.b=i+1}else o.push({a:i,b:i+1,text:t,lens:[t.length]})});return o}
+async function lpAI(){
+ const me=lp,run=++me.run,v=voice(),live=()=>lp===me&&me.on&&me.run===run;me.eng='ai';me.clip=false;
+ const cs=me.cs||(me.cs=lpChunks(me.P)),ci=cs.findIndex(c=>me.p>=c.a&&me.p<c.b),c=cs[ci];
+ if(!c){me.p=me.k=0;me.at=null;lpStop();lpUI();return lpMsg('Konec. Klepnutím na Přehrát začneš znovu.')}
+ const back=e=>{if(!live())return;aud.pause();me.at=null;me.k=0;
+  if(!('speechSynthesis' in window)){lpStop();lpUI();return lpMsg(ttsWhy(e))}
+  lpMsg(ttsWhy(e)+' Čte hlas zařízení.');me.eng='dev';lpSpeak()};
+ const wait=setTimeout(()=>{if(live())lpMsg(`🎙️ ${v} namlouvá lekci. Poprvé to může trvat i minutu, příště se přehraje hned.`)},300);
+ let w;try{w=await ttsGet(c.text,v)}catch(e){return back(e)}finally{clearTimeout(wait)}
+ if(!live())return;
+ const cuts=findCuts(w,c.lens),go=()=>me.at?.p===me.p&&me.at.v===v?me.at.t:cuts[me.p-c.a];let pre=false;
+ lpMsg(`Čte ${v} (hlas Gemini). Lekce je uložená v zařízení, další poslech už limit nečerpá.`);
+ audSrc(w);aud.onloadedmetadata=()=>{if(!live())return;aud.defaultPlaybackRate=aud.playbackRate=LS.get('vs_rate',1);const t=go();if(t>0)aud.currentTime=t;me.clip=true};
+ aud.ontimeupdate=()=>{if(!live()||!me.clip||aud.seeking)return;const t=aud.currentTime+.05;let i=c.lens.length-1;while(i>0&&cuts[i]>t)i--;
+  if(c.a+i!==me.p){me.p=c.a+i;lpUI(true)}
+  if(!pre&&cs[ci+1]&&(t>aud.duration/2||aud.duration-t<90)){pre=true;ttsGet(cs[ci+1].text,v).catch(()=>{})}};
+ aud.onended=()=>{if(!live())return;me.p=c.b;me.at=null;lpAI();if(me.on)lpUI(true)};
+ aud.onerror=()=>back({code:'http'});
+ aud.play().catch(e=>{if(!live()||e.name==='AbortError')return;if(e.name==='NotAllowedError'){lpStop();lpUI();lpMsg('Lekce je namluvená, klepni znovu na Přehrát.')}else back({code:'http'})});
+}
+async function voxSample(){
+ const v=voice();if(!v)return;lpStop();lpUI();audUnlock();const me=lp,run=me.run,ok=()=>lp===me&&me.run===run;
+ lpMsg(`🎙️ ${v} si připravuje ukázku…`);
+ try{const w=await ttsGet(TTS_SMP,v,true);if(!ok())return;audSrc(w);aud.defaultPlaybackRate=aud.playbackRate=1;aud.onended=()=>{if(ok())lpMsg('Líbí? Klepni na Přehrát a lekci přečte tenhle hlas.')};lpMsg(`🔊 Ukázka: ${v}`);await aud.play()}
+ catch(e){if(ok())lpMsg(e?.name==='NotAllowedError'?'Ukázka je připravená, klepni na ni znovu.':ttsWhy(e))}
+}
+const lpInfo=()=>voice()?'Lekci namluví umělý hlas Gemini a uloží se do zařízení. Zdarma jde denně namluvit jen několik úseků, uložené lekce si pustíš bez omezení.':(gKey()?'':'Pro přirozenější hlas vlož v Nastavení (⚙️) klíč Google Gemini. ')+'Čte hlas v tomto zařízení, zdarma a bez AI. Nech aplikaci otevřenou: po zamčení displeje se čtení může zastavit, proto při přehrávání nenechám displej zhasnout.';
 function vListen(l){
- if(!('speechSynthesis' in window))return '<div class="box"><h2>🎧 Poslech lekce</h2><p>Tenhle prohlížeč neumí předčítat. Zkus Chrome nebo Safari.</p></div>';
+ if(!('speechSynthesis' in window)&&!gKey())return '<div class="box"><h2>🎧 Poslech lekce</h2><p>Tenhle prohlížeč neumí předčítat. Zkus Chrome nebo Safari.</p></div>';
  if(!lp||lp.lid!==l.id)lpLoad(l,LS.get('vs_lismode','sum'));
  const rate=LS.get('vs_rate',1),min=Math.max(1,Math.round(lp.P.reduce((a,p)=>a+p.s.join(' ').length,0)/(850*rate)));
  return `<div class="box lis"><h2>🎧 Poslech lekce</h2><div class="chips" style="margin:12px 0"><button data-lis="sum" aria-pressed="${lp.mode==='sum'}">Shrnutí a pojmy</button><button data-lis="all" aria-pressed="${lp.mode==='all'}">Celá lekce</button></div>
  <div class="lctl"><button class="ib" data-lis="prev" aria-label="O kousek zpět">⏮</button><button class="btn big2" data-lis="play" id="lplay">${lp.on?'⏸ Pauza':'▶︎ Přehrát'}</button><button class="ib" data-lis="next" aria-label="O kousek dál">⏭</button>
  <label class="chk">Rychlost <select id="lrate">${RATES.map(r=>`<option value="${r}" ${r===rate?'selected':''}>${String(r).replace('.',',')}×</option>`).join('')}</select></label><span class="hint">asi ${pocet(min,'minuta','minuty','minut')}</span></div>
- <p class="hint" id="lmsg" role="status">Čte hlas v tomto zařízení, zdarma a bez AI. Nech aplikaci otevřenou: po zamčení displeje se čtení může zastavit, proto při přehrávání nenechám displej zhasnout.</p></div>
+ ${gKey()?`<label class="f">Hlas</label><div class="chips vox">${[...VOICES,['','bez limitu']].map(([n,d])=>`<button data-vox="${n}" aria-pressed="${voice()===n}">${n||'Zařízení'}<small>${d}</small></button>`).join('')}</div>${voice()?'<div class="ctr" style="justify-content:flex-start"><button class="btn sec" data-lis="smp">🔊 Přehrát ukázku</button></div>':''}`:''}
+ <p class="hint" id="lmsg" role="status">${lpInfo()}</p></div>
  <div class="ltxt">${lp.P.map((p,i)=>`<button data-lp="${i}" class="${i===lp.p?'cur':''}">${rich(p.h)}</button>`).join('')}</div>`;
 }
 const lpMsg=t=>{const e=$('#lmsg');if(e)e.textContent=t};
@@ -1689,7 +1849,7 @@ function lpUI(scroll){
  document.querySelectorAll('[data-lp]').forEach((e,i)=>{const c=i===lp.p;e.classList.toggle('cur',c);if(c&&scroll)e.scrollIntoView({block:'center',behavior:'smooth'})});
 }
 async function lpLock(on){try{if(on){if(!lpWake&&navigator.wakeLock){const w=await navigator.wakeLock.request('screen');if(!lp?.on)return w.release();lpWake=w;w.addEventListener('release',()=>{if(lpWake===w)lpWake=null})}}else{const w=lpWake;lpWake=null;await w?.release()}}catch(e){}}
-function lpStop(){if(!lp)return;const was=lp.on;lp.on=false;lp.run++;clearTimeout(lp.wd);if(was)try{speechSynthesis.cancel()}catch(e){}lpLock(false)}
+function lpStop(){if(!lp)return;const was=lp.on;if(was&&lp.eng==='ai'&&lp.clip)lp.at={p:lp.p,t:aud.currentTime,v:voice()};aud.pause();lp.on=false;lp.run++;clearTimeout(lp.wd);if(was)try{speechSynthesis.cancel()}catch(e){}lpLock(false)}
 function lpSpeak(){
  const run=++lp.run,me=lp,cur=lp.P[lp.p];clearTimeout(lp.wd);
  if(!cur){lp.p=lp.k=0;lpStop();lpUI();return lpMsg('Konec. Klepnutím na Přehrát začneš znovu.')}
@@ -1701,9 +1861,9 @@ function lpSpeak(){
  me.wd=setTimeout(()=>{if(live()&&!speechSynthesis.speaking){lpStop();lpUI();lpMsg('Hlas v zařízení nereaguje. Zkontroluj, že máš nainstalovaný český hlas, a zkus to znovu.')}},6000);
  speechSynthesis.speak(u);
 }
-function lpPlay(){lp.on=true;try{speechSynthesis.cancel()}catch(e){}lpLock(true);lpSpeak();lpUI(true)}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&lp?.on){lpLock(true);if(!speechSynthesis.speaking)lpPlay()}});
-document.addEventListener('change',e=>{if(e.target.id==='lrate'){LS.set('vs_rate',+e.target.value);if(lp?.on)lpPlay()}});
+function lpPlay(){lp.on=true;try{speechSynthesis.cancel()}catch(e){}lpLock(true);if(voice()){audUnlock();lpAI()}else{aud.pause();lp.eng='dev';lpSpeak()}lpUI(true)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&lp?.on){lpLock(true);if(lp.eng!=='ai'&&!speechSynthesis.speaking)lpPlay()}});
+document.addEventListener('change',e=>{if(e.target.id==='lrate'){LS.set('vs_rate',+e.target.value);if(lp?.on){if(lp.eng==='ai')aud.playbackRate=+e.target.value;else lpPlay()}}});
 
 document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
@@ -1712,15 +1872,17 @@ document.addEventListener('click',e=>{
  if(d.openradar)return go({view:'lesson',lid:d.openradar,subj:findL(d.openradar)?.subject,tab:'radar'});
  if(d.photo)return go({view:'advisor',cat:'priklad'});
  if(d.sec){const [id,n]=d.sec.split('|'),l=findL(id);if(!l)return;go({view:'lesson',lid:id,subj:l.subject,tab:'prehled'});const s=$('#sec-'+n);if(s){s.scrollIntoView({block:'center'});s.classList.add('flash')}return}
- if(d.lp!=null&&lp){lp.p=+d.lp;lp.k=0;return lpPlay()}
+ if(d.lp!=null&&lp){lp.p=+d.lp;lp.k=0;lp.at=null;return lpPlay()}
+ if(d.vox!=null&&lp){lpStop();lp.at=null;LS.set('vs_voice',d.vox||'zarizeni');return render()}
  if(d.lis&&lp){const k=d.lis;
   if(k==='play'){if(lp.on){lpStop();lpUI()}else lpPlay();return}
-  if(k==='prev'||k==='next'){lp.p=Math.max(0,Math.min(lp.P.length-1,lp.p+(k==='next'?1:-1)));lp.k=0;if(lp.on)lpPlay();else lpUI(true);return}
+  if(k==='smp')return voxSample();
+  if(k==='prev'||k==='next'){lp.p=Math.max(0,Math.min(lp.P.length-1,lp.p+(k==='next'?1:-1)));lp.k=0;lp.at=null;if(lp.on)lpPlay();else lpUI(true);return}
   lpStop();LS.set('vs_lismode',k);lpLoad(findL(lp.lid),k);return render()}
- if(d.prq!=null&&pr&&pr.pick==null){const it=pr.items[pr.i];pr.pick=+d.prq;prAnswer(it.opts[pr.pick]===it.q[1]);return render()}
+ if(d.prq!=null&&pr&&pr.pick==null){const it=pr.items[pr.i];pr.pick=+d.prq;const ok=it.opts[pr.pick]===it.q[1];prAnswer(ok);render();if(ok)popPts('+10 XP');return}
  if(!d.pr||!pr)return;
- if(d.pr==='flip'){pr.flip=true;return render()}
- if(d.pr==='yes'||d.pr==='no'){prAnswer(d.pr==='yes');pr.i++;pr.flip=false;return render()}
+ if(d.pr==='flip')return flipCard(()=>{if(pr){pr.flip=true;render()}});
+ if(d.pr==='yes'||d.pr==='no'){flyCard(d.pr==='yes');prAnswer(d.pr==='yes');pr.i++;pr.flip=false;return render()}
  if(d.pr==='next'){pr.i++;pr.pick=null;return render()}
  if(d.pr==='back')return go(pr.back);
 });
@@ -1747,11 +1909,12 @@ document.addEventListener('click',e=>{
  if(d.cards&&l){const key='vs_known_'+l.id,kn=new Set(LS.get(key,[]));
   /* „Umím“ kartičku nezařazuje do opakování (to dělá denní učení), jen opraví dřívější chybu; „Ještě ne“ ji zařadí mezi chyby */
   const c=l.cards[+d.k];
+  if(d.cards!=='reset')flyCard(d.cards==='yes');
   if(d.cards==='yes'){kn.add(+d.k);LS.set(key,[...kn]);if(srsOf(l)[cardKey(c)]?.b===0)srsMark(l,c,true);else noteAct('c');if(!card.hide)card.i++}
   else if(d.cards==='no'){srsMark(l,c,false);card.i++}
   else if(d.cards==='reset'){LS.set(key,[]);card.i=0}
   card.flip=false;return render()}
- if(d.qa!=null&&quiz&&quiz.pick==null){quiz.pick=+d.qa;const it=quiz.items[quiz.i];if(it.opts[quiz.pick]===it.ok)quiz.score++;recordQ(findL(st.lid),it.q,it.opts[quiz.pick]===it.ok);return render()}
+ if(d.qa!=null&&quiz&&quiz.pick==null){quiz.pick=+d.qa;const it=quiz.items[quiz.i];if(it.opts[quiz.pick]===it.ok)quiz.score++;const ok=it.opts[quiz.pick]===it.ok;recordQ(findL(st.lid),it.q,ok);render();if(ok)popPts('+1 bod');return}
  if(d.quiz==='next'){quiz.i++;quiz.pick=null;return render()}
  if(d.quiz==='again'){quiz=null;return render()}
  if(d.test==='start'&&l){test={i:0,ans:[],items:shuffle(l.qs).slice(0,testN(l)).map(q=>({q:q[0],ok:q[1],opts:shuffle(q.slice(1,5))}))};return render()}
@@ -1972,6 +2135,10 @@ function vSettings(){
  <label class="f" for="okey">Klíč OpenRouter</label><input type="text" id="okey" autocomplete="off" spellcheck="false" placeholder="sk-or-…" value="${esc(oKey())}">
  <div class="ctr" style="justify-content:flex-start"><button class="btn" id="osave">Uložit</button><button class="btn sec" id="otest">Vyzkoušet spojení</button></div>
  <div id="ostat"></div></div>
+ <div class="box" style="margin-top:16px"><h2>Animace a namluvené lekce</h2>
+ <label class="chk"><input type="checkbox" id="anim" ${LS.get('vs_anim',true)?'checked':''}> Zapnout animace</label>
+ <p class="hint">Hlas pro poslech se vybírá v lekci na záložce 🎧 Poslech. <span id="tsz"></span></p>
+ <div class="ctr" style="justify-content:flex-start"><button class="btn sec" id="tclr" hidden>🗑 Smazat namluvené lekce</button></div></div>
  <div class="box" style="margin-top:16px"><h2>Záloha lekcí</h2>
  <p class="hint">Bez synchronizace jsou lekce a pokrok uložené jen v tomto prohlížeči. Občas si stáhni zálohu, ať o ně nepřijdeš.</p>
  <div class="ctr" style="justify-content:flex-start"><button class="btn sec" id="bexp">⬇️ Stáhnout zálohu</button><label class="btn sec" for="bimp" style="cursor:pointer">⬆️ Nahrát zálohu</label><input type="file" id="bimp" accept=".json,application/json" hidden></div>
@@ -1981,6 +2148,9 @@ function vSettings(){
 function bindSettings(){
  const st2=(id,t,err)=>{const e=$('#'+id);e.className='status'+(err?' err':'');e.textContent=t};
  bindSync();
+ $('#anim').onchange=e=>{LS.set('vs_anim',e.target.checked);animSet()};
+ const tsz=()=>tSize().then(n=>{if($('#tsz')){$('#tsz').textContent=n?`Namluvené lekce zabírají ${Math.max(1,Math.round(n/1e6))} MB.`:'';$('#tclr').hidden=!n}});tsz();
+ $('#tclr').onclick=async()=>{try{await tClear()}catch(e){}tsz()};
  $('#gsave').onclick=async()=>{LS.set('vs_gkey',$('#gkey').value.trim());LS.set('vs_gmodel2',$('#gmodel').value);const l=await gDiscover(true);st2('gstat','Uloženo ✓'+(l.length?' Na klíči je dostupných '+l.length+' modelů Gemini, při přetížení je aplikace zkusí.':''))};
  $('#gtest').onclick=async()=>{LS.set('vs_gkey',$('#gkey').value.trim());LS.set('vs_gmodel2',$('#gmodel').value);st2('gstat','Zkouším…');
   try{const t=await gCall(gModel(),{contents:[{role:'user',parts:[{text:'Odpověz jedním českým slovem: funguje?'}]}],generationConfig:{temperature:.2}},false,null,{timeout:45000});const l=await gDiscover(true);st2('gstat','Spojení funguje ✓ ('+t.trim().slice(0,40)+')'+(l.length?'. Záložních modelů na klíči: '+(l.length-1)+'.':''))}catch(e){st2('gstat',e.message||'Nepodařilo se.',true)}};
