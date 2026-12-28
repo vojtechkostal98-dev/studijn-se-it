@@ -291,7 +291,7 @@ mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
 .confetti i{position:absolute;top:-20px;left:var(--x);width:10px;height:16px;border-radius:3px;background:var(--c);transform:rotate(var(--r));animation:fall 2.6s var(--d) ease-in forwards}
 .pop{animation:pop .6s cubic-bezier(.2,1.6,.4,1) both;display:inline-block}
 /* ---- chyby, úkoly, radar, poslech, příklad z fotky ---- */
-.qrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:18px}.qe{font-size:30px;line-height:1}
+.qrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:18px}.qe{font-size:30px;line-height:1}.row.add{margin-top:18px;border:2px dashed var(--line)}
 .st3 .fz{font-size:12.5px}
 .tasks{margin-bottom:18px}.tasks h2{color:var(--ink)}.task{display:flex;align-items:center;gap:12px;padding:8px 0}.task>div{flex:1}.task .bar{margin:6px 0 0}.task>span{font-size:22px;width:28px;text-align:center}.task small{color:var(--mut);font-variant-numeric:tabular-nums}.task.ok .bar i{background:var(--ok)}
 .gpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(50px,1fr));gap:8px}.gpick .btn{padding:12px 0;justify-content:center;text-align:center}.gpick [aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
@@ -431,7 +431,7 @@ DEMO.sheet[0][3]={callout:'Když se **napětí zdvojnásobí** a odpor zůstane 
 DEMO.figure='Jednoduchý elektrický obvod se zdrojem, rezistorem a ampérmetrem';
 DEMO.summary=['Ohmův zákon: \\(I = U/R\\), platí pro kovové vodiče při stálé teplotě.','Napětí ve voltech, proud v ampérech, odpor v ohmech.','Ampérmetr zapojujeme sériově, voltmetr paralelně.','Před výpočtem vždy převeď jednotky (mA → A, kΩ → Ω).'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}this.onset?.(k)}};
-const APP_VER='2026-12-27.5';
+const APP_VER='2026-12-28.1';
 const unmark=s=>String(s??'').replace(/⟦(?:\d+\|)?([^⟦⟧]*)⟧/g,'$1');
 const esc=s=>unmark(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* strukturní vzorec uvnitř textu: <smiles>CCO</smiles> → místo, do kterého kreslí drawChem() */
@@ -508,7 +508,7 @@ function typeset(el){const M=window.MathJax;if(M&&M.typesetPromise){M.typesetCle
 
 /* ---------- vykreslení ---------- */
 function render(){
- document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===(st.view==='folder'||st.view==='lesson'?'home':['study','practice','mistakes','robot','grades'].includes(st.view)?'today':st.view))));
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===(['folder','lesson','practice','mistakes','robot'].includes(st.view)?'home':['study','grades'].includes(st.view)?'today':st.view))));
  if(!(st.view==='lesson'&&st.tab==='poslech'&&lp?.lid===st.lid)&&!(st.view==='robot'&&rbTalk))lpStop();
  const v=st.view;
  app.innerHTML=v==='today'?vToday():v==='study'?vStudy():v==='practice'?vPractice():v==='mistakes'?vMistakes():v==='robot'?vRobot():v==='grades'?vGrades():v==='settings'?vSettings():v==='folder'?vFolder():v==='lesson'?vLesson():v==='creator'?vCreator():v==='advisor'?vAdvisor():vHome();
@@ -520,12 +520,13 @@ function render(){
 }
 
 function vHome(){
- return `<div class="hero"><div><h1>Moje předměty</h1><p>Vyber předmět a pusť se do opakování.</p>${synChip()}</div>
- <button class="btn" data-go="creator">🧠 Nová lekce z fotek</button></div>
+ return `<div class="hero"><div><h1>Moje předměty</h1><p>Vyber předmět a pusť se do opakování.</p>${synChip()}</div></div>
  ${quickRow()}
  <div class="grid">${SUBJ.map(s=>{const n=bySubj(s.id).length;
-  return `<button class="tile" style="--h:${s.h}" data-subj="${s.id}"><span class="em">${s.em}</span><b>${s.n}</b><small>${n?n+' '+pl(n,'lekce','lekce','lekcí'):'brzy'}${subjMastery(s.id)!=null?' · zvládnuto '+subjMastery(s.id)+' %':''}</small></button>`}).join('')}</div>`;
+  return `<button class="tile" style="--h:${s.h}" data-subj="${s.id}"><span class="em">${s.em}</span><b>${s.n}</b><small>${n?n+' '+pl(n,'lekce','lekce','lekcí'):'brzy'}${subjMastery(s.id)!=null?' · zvládnuto '+subjMastery(s.id)+' %':''}</small></button>`}).join('')}</div>
+ ${addRow()}`;
 }
+const addRow=id=>`<button class="row add" data-go="creator"${id?` data-presubj="${id}"`:''}><span class="qe" aria-hidden="true">➕</span><span class="t">Přidat sešit<span class="m">Vyfoť zápisy nebo vlož text a AI z nich udělá lekci</span></span></button>`;
 const pl=(n,a,b,c)=>n===1?a:n>=2&&n<=4?b:c;
 
 function vFolder(){
@@ -534,7 +535,7 @@ function vFolder(){
  <div class="band" style="--h:${s.h}"><span class="em">📁</span><div><h1>${s.em} ${s.n}</h1><p>${ls.length?ls.length+' '+pl(ls.length,'lekce','lekce','lekcí'):'Zatím tu nic není'}${subjAvg(s.id)?' · průměr ze školy '+gNum(subjAvg(s.id)):''}</p></div></div>
  ${ls.length?`<div class="list">${ls.map(l=>{const b=LS.get('vs_best_'+l.id,null);
   return `<button class="row" data-lesson="${esc(l.id)}"><span class="t">${esc(l.title)}<span class="m">${l.cards.length} kartiček · ${l.qs.length} otázek${b!=null?' · nejlepší test '+b+' %':''}${l.demo?'':' · zvládnuto '+mastery(l)+' %'}</span></span>${l.demo?'<span class="pill">ukázka</span>':l.ai?'<span class="pill">AI</span>':''}<span aria-hidden="true">›</span></button>`}).join('')}</div>`:''}
- ${ls.filter(l=>!l.demo).length?'':`<div class="empty" style="margin-top:14px"><div style="font-size:44px">📸</div><h3>Nahraj svoje zápisy</h3><p>Vyfoť sešit nebo vlož text a AI z toho udělá přehled, kartičky, kvíz i test.</p><button class="btn" data-go="creator" data-presubj="${s.id}">🧠 Vytvořit lekci</button></div>`}`;
+ ${ls.filter(l=>!l.demo).length?addRow(s.id):`<div class="empty" style="margin-top:14px"><div style="font-size:44px">📸</div><h3>Nahraj svoje zápisy</h3><p>Vyfoť sešit nebo vlož text a AI z toho udělá přehled, kartičky, kvíz i test.</p><button class="btn" data-go="creator" data-presubj="${s.id}">➕ Přidat sešit</button></div>`}`;
 }
 
 const testN=l=>Math.min(l.qs.length,Math.max(15,Math.min(30,Math.round(l.qs.length/2))));
@@ -1517,7 +1518,7 @@ function vToday(){
   <div class="st3 fire"><span class="big">${flame(sk.n,22,16)} ${sk.n}</span><small>${pl(sk.n,'den','dny','dní')} v řadě</small>${sk.note?`<small class="fz" title="Jeden vynechaný den za ${FZ_GAP} dní sérii nepřeruší.">${sk.note}</small>`:''}</div>
   <div class="st3 xp"><span class="big">⭐ ${st0.xp}</span><small>XP · úroveň ${lv}</small><div class="lvl"><i style="width:${Math.round((st0.xp-a)/(b-a)*100)}%"></i></div></div>
   <div class="st3 bd"><span class="big">🏅 ${st0.badges.length}</span><small>${pl(st0.badges.length,'odznak','odznaky','odznaků')}</small></div>
- </div>${quickRow()}${tasksBox()}`;
+ </div>${tasksBox()}`;
  const cards=items.map(({l,p})=>{const g=todayGoal(l,p),m=mastery(l),s=S(l.subject);
   const status=p.opr?(g.D<0?'Oprava skončila':g.D===0?'Dnes končí oprava':`${g.D} ${pl(g.D,'den','dny','dní')} na opravu`):g.D<0?'Zkouška už proběhla. Jak dopadla?':g.D===0?'🍀 Zkouška je dnes! Hodně štěstí':g.D===1?'Zítra je zkouška':`${g.D} ${pl(g.D,'den','dny','dní')} do zkoušky`;
   return `<div class="pcard" style="--h:${s.h}">
@@ -1786,7 +1787,7 @@ function quickRow(){const n=mistCount();
  <button class="row" data-photo="1"><span class="qe" aria-hidden="true">📷</span><span class="t">Vyfoť příklad<span class="m">Poradce tě provede po krocích</span></span></button></div>`}
 function vMistakes(){
  const m=mistakes(),by=new Map();for(const x of m)by.set(x.lid,[...(by.get(x.lid)||[]),x]);
- return `<button class="back" data-go="today">← Dnes</button><div class="hero"><div><h1>🔁 Moje chyby</h1><p>Otázky a kartičky, které se naposledy nepovedly, a témata, která nešla na písemce. Jakmile odpovíš správně, zmizí odsud.</p></div></div>
+ return `<button class="back" data-go="home">← Předměty</button><div class="hero"><div><h1>🔁 Moje chyby</h1><p>Otázky a kartičky, které se naposledy nepovedly, a témata, která nešla na písemce. Jakmile odpovíš správně, zmizí odsud.</p></div></div>
  ${m.length?`<button class="btn big2 askai" data-mist="">Procvičit ${m.length>MIST_N?`posledních ${MIST_N} ${zN(m.length)}`:pocet(m.length,'chybu','chyby','chyb')}</button>
  <div class="list" style="margin-top:16px">${[...by].map(([id,x])=>{const l=findL(id),s=S(l.subject),c=x.filter(y=>y.k==='c').length,q=x.length-c;
   return `<button class="row" data-mist="${esc(id)}"><span class="t">${esc(l.title)}<span class="m">${s.em} ${s.n} · ${[c&&pocet(c,'kartička','kartičky','kartiček'),q&&pocet(q,'otázka','otázky','otázek')].filter(Boolean).join(' a ')}</span></span><span class="pill">Procvičit</span></button>`}).join('')}</div>`
@@ -2304,7 +2305,7 @@ function rbLeave(){if(!rb)return;rb.ac?.abort();rb.n++;rbHush();rbMicOff();rbFin
 function rbOpen(lid){
  if(st.view==='robot')rbLeave();const c=rbCfg(),pl0=activePlans().sort((a,b)=>a.p.exam.localeCompare(b.p.exam))[0];
  const l=findL(lid)||findL(c.lid)||pl0?.l||lessons[lessons.length-1]||DEMO;
- rb={lid:l.id,from:lid?{view:'lesson',lid,subj:l.subject,tab:'prehled'}:{view:st.view==='home'?'home':'today'},mode:'',n:0,mood:'idle',qa:[],note:'',text:'',wait:'',inp:''};go({view:'robot'})}
+ rb={lid:l.id,from:lid?{view:'lesson',lid,subj:l.subject,tab:'prehled'}:{view:'home'},mode:'',n:0,mood:'idle',qa:[],note:'',text:'',wait:'',inp:''};go({view:'robot'})}
 const rbHTML=t=>chemTag(msgHTML(t));
 const rbInput=ph=>`<div class="send"><button class="ib" id="mic" aria-label="Diktovat" hidden>🎤</button><textarea id="cin" rows="1" placeholder="${ph}">${esc(rb.inp||'')}</textarea><button class="ib go" data-rb="send" aria-label="Odeslat" ${rb.wait?'disabled':''}>➤</button></div><p class="hint" id="chint"></p>`;
 const rbQA=()=>rb.qa.map((m,i)=>{const last=i===rb.qa.length-1;return `<div class="rbme">${esc(m.q)}</div><div class="rbub"${last?' id="rbans"':''}>${m.a?rbHTML(m.a):'…'}</div>`}).join('');
